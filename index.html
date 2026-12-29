@@ -214,19 +214,19 @@ const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').r
 const hash=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h};
 // Top 10 mỗi map xếp hình tháp từ trên xuống: 1, 2, 3, 4 người. [ngang, dọc, cỡ]
 const SPOT=[[.5,.195,.92],[.29,.39,.8],[.71,.39,.8],[.18,.58,.76],[.5,.58,.76],[.82,.58,.76],[.125,.77,.73],[.375,.77,.73],[.625,.77,.73],[.875,.77,.73]];
-const RUNNERS=9; // số nhân vật tí hon chạy phía dưới, ưu tiên người vừa bình luận
+const RUNNERS=28; // nhiều nhất chừng này nhân vật tí hon chạy phía dưới, ưu tiên người vừa bình luận. Màn hình thấp thì ít hơn, xem lanes()
 let view=0,wait=0,fade=0;
 let all=new Map(),slot=Array(PER*4).fill(null),noteK=0,pick=null,demo=true,fx=[],note='',noteT=0,storm=0,flash=0,nextDemo=1.5,time=0,dirty=0,music=false;
 
 function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,sm:0,hl:0,j:Date.now(),ho:0,tim:0,tt:0,cd:0,cday:0,lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
 // ===== Nhân vật máy: ngồi kín phàm giới lúc phòng còn vắng, có chữ NPC để người xem biết. Người thật vào thì đá bay từng nhân vật =====
-const NPC=['Hổ Tinh','Thỏ Tinh','Khôi Lỗi','Mộc Nhân','Hồ Ly','Rùa Thần','Hạc Tiên','Gấu Mập','Cáo Trắng','Ếch Thần','Sóc Tinh','Chuột Đồng','Mèo Đen','Vịt Trời'];
+const NPC=['Hổ Tinh','Thỏ Tinh','Khôi Lỗi','Mộc Nhân','Hồ Ly','Rùa Thần','Hạc Tiên','Gấu Mập','Cáo Trắng','Ếch Thần','Sóc Tinh','Chuột Đồng','Mèo Đen','Vịt Trời','Heo Rừng','Trâu Mộng','Dê Núi','Gà Trống','Chó Đốm','Nai Vàng','Cá Chép','Ốc Sên','Khỉ Đột','Voi Con','Ngựa Ô','Cú Mèo','Bướm Tiên','Ong Vàng','Nhím Con','Chồn Tía','Rái Cá','Tê Tê','Cua Đá','Tôm Hùm','Sáo Nâu','Vẹt Xanh','Cò Trắng','Kiến Lửa'];
 let kicks=[],npcT=1;
 function spawnNpc(){for(const[k,c]of all)if(c.npc)all.delete(k);const n=[...all.values()].filter(c=>home(c)===0).length;NPC.slice(0,max(0,NPC.length-n)).forEach((t,i)=>{const c=mk('NPC '+t,{npc:i+1,key:'npc-'+i,xp:REALM[0].need/4*(i%4)});all.set(c.key,c)});seats()}
 function kickNpc(c){ // người mới lao từ mép vào, đá văng nhân vật máy đang ngồi cao nhất
   let v=null;for(const d of all.values())if(d.npc&&(!v||d.npc<v.npc))v=d;if(!v)return;const q=v.pos||goal(v);all.delete(v.key);const d=q[0]<.5||(q[0]===.5&&c.h%2)?1:-1;
   kicks.push({c:v,x:q[0],y:q[1],k:q[2],d,t:-.38,sit:v.seat<PER});seats();c.pos=[d>0?-.12:1.12,q[1],q[2]]}
-function npcTick(dt){if((npcT-=dt)>0)return;npcT=1.1+random()*1.4;const l=[...all.values()].filter(c=>c.npc);if(!l.length)return;const c=l[floor(random()*l.length)];c.xp=(c.xp+10)%REALM[0].need;c.say=['tu','tu','kiếm','đan'][floor(random()*4)];c.sayT=1.8;if(view===0)float(c,'+10')}
+function npcTick(dt){if((npcT-=dt)>0)return;npcT=.6+random()*.9;const l=[...all.values()].filter(c=>c.npc);if(!l.length)return;const c=l[floor(random()*l.length)];c.xp=(c.xp+10)%REALM[0].need;c.say=['tu','tu','kiếm','đan'][floor(random()*4)];c.sayT=1.8;if(view===0)float(c,'+10')}
 function drawKicks(dt){
   kicks=kicks.filter(f=>(f.t+=dt)<1.5);if(view)return;
   for(const f of kicks){const u=max(0,f.t)/1.5,s=f.k*U,x0=f.x*W,y0=f.y*H,x=x0+f.d*W*1.1*u,y=y0-H*.95*u+H*.62*u*u;
@@ -246,7 +246,7 @@ function seats(){
   for(const c of all.values()){const k=home(c);if(c.up)F[k].push(c);else{c.seat=99;put(T[k],c,ahead,PER);put(R[k],c,later,PER+RUNNERS)}}
   T.forEach((o,k)=>{F[k].sort((a,b)=>(a.seat??99)-(b.seat??99)).forEach(c=>o.splice(min(o.length,c.seat??99),0,c));
     o.forEach((c,i)=>{if(!c.up)c.seat=i;if(i<PER)slot[k*PER+i]=c});const top=o.slice(0,PER);
-    runs[k]=[...F[k].sort(later),...R[k]].filter(c=>!top.includes(c)).slice(0,RUNNERS)});
+    runs[k]=[...F[k].sort(later),...R[k]].filter(c=>!top.includes(c)).slice(0,runCap())});
 }
 // ===== Luôn có chỗ cho người mới =====
 // 1. Mỗi cảnh giới có hạn giữ, tính bằng số NGÀY LIVE không bình luận (ngày chủ phòng nghỉ không tính, ngày mới bắt đầu lúc 5 giờ sáng)
@@ -263,12 +263,21 @@ function touch(c){if(c.fake)return;const d=today();if(d===liveDay.d){c.day=liveD
 function makeRoom(){if(all.size<=MAXP)return;const l=[...all.values()].filter(c=>!c.npc&&!c.fake&&!c.up&&c!==pick&&c.seen<=dirty-ROOM).sort((a,b)=>left(a)-left(b)||a.lv-b.lv||a.seen-b.seen);
   remove(l.slice(0,all.size-MAXP+ROOM))}
 // chỗ của người chạy: 3 làn, khi mở bảng thì chỗ hẹp nên còn 2 làn. Ai mới xuống thì vào làn vắng nhất
-const LANE=[[.952,.998],[.905,.95,.995]],lanes=()=>LANE[H<600?0:1];
-const lane=c=>{const n=lanes().length,q=c.run||(c.run={x:.08+random()*.84,v:(random()<.5?-1:1)*(.05+random()*.06)});
-  if(q.n!==n){const u=Array(n).fill(0);for(const d of runs[home(c)])if(d!==c&&d.run&&d.run.n===n)u[d.run.l]++;q.n=n;q.l=u.indexOf(min(...u))}return[q.x,lanes()[q.l],H<600?.285:.31]};
-const goal=c=>{if(c.seat>=PER)return lane(c);const q=SPOT[c.seat];return[q[0],q[1]*(H<600?.945:.955),q[2]]};
+const ROW4=()=>H<600?.945:H<640?.955:.935; // co kim tự tháp lên một chút để chừa chỗ phía dưới
+// Số làn tính theo chỗ trống dưới hàng 4. Cả làn chạy cùng chiều, ra khỏi mép thì vòng lại, nên tên không đè nhau
+const RS=()=>max(18,min(27,U*.25)),GAP=()=>min(.2,66/W);
+let laneK='',laneV=[.95];
+function lanes(){const k=W+'x'+H;if(k===laneK||!H)return laneV;laneK=k;const a=.77*ROW4()*H+U*.56+RS()*1.62,b=H-5,n=max(1,min(5,floor((b-a)/24)+1));laneV=n<2?[b/H]:Array.from({length:n},(_,i)=>(a+(b-a)*i/(n-1))/H);return laneV}
+const runCap=()=>H?min(RUNNERS,lanes().length*floor(1.16/GAP())):RUNNERS;
+const laneV0=l=>(l%2?-1:1)*(.045+.012*(l*2%3));
+const lane=c=>{const n=lanes().length,q=c.run||(c.run={x:random()});
+  if(q.n!==n){const u=Array(n).fill(0),X=Array.from({length:n},()=>[]);for(const d of runs[home(c)])if(d!==c&&d.run&&d.run.n===n){u[d.run.l]++;X[d.run.l].push(d.run.x)}q.n=n;q.l=u.indexOf(min(...u));
+    const o=X[q.l].sort((a,b)=>a-b);if(o.length){let g0=-1;o.forEach((x,i)=>{const e=i?x-o[i-1]:x-o.at(-1)+1.2;if(e>g0){g0=e;q.x=x-e/2;if(q.x<-.1)q.x+=1.2}})}} // chen vào khoảng trống rộng nhất của làn
+  q.v=laneV0(q.l);return[q.x,lanes()[q.l],RS()/U]};
+const goal=c=>{if(c.seat>=PER)return lane(c);const q=SPOT[c.seat];return[q[0],q[1]*ROW4(),q[2]]};
 // nhân vật trượt dần tới chỗ mới khi thứ hạng đổi
-function walk(dt){const e=1-Math.exp(-dt*5);for(const l of runs)for(const c of l){lane(c);if(c.up)continue;const q=c.run;q.x+=q.v*dt*(calm?.3:1);if(q.x<.06){q.x=.06;q.v=abs(q.v)}else if(q.x>.94){q.x=.94;q.v=-abs(q.v)}else if(random()<dt*.12)q.v*=-1;for(const d of l)if(d!==c&&d.run&&d.run.n===q.n&&d.run.l===q.l&&abs(d.run.x-q.x)<.21)q.x+=(q.x<d.run.x||(q.x===d.run.x&&c.h<d.h)?-1:1)*dt*.09}
+function walk(dt){const e=1-Math.exp(-dt*5),G=GAP();for(const l of runs)for(const c of l){lane(c);if(c.up)continue;const q=c.run;let p=0;for(const d of l)if(d!==c&&d.run&&d.run.n===q.n&&d.run.l===q.l){let z=q.x-d.run.x;z-=1.2*Math.round(z/1.2);if(abs(z)<G)p+=(z>0||z===0&&c.h>d.h?1:-1)*(1-abs(z)/G)}
+    q.x+=(q.v*(calm?.4:1)+max(-1,min(1,p))*.12)*dt;const w=q.x<-.1?1.2:q.x>1.1?-1.2:0;if(w){q.x+=w;if(c.pos)c.pos[0]+=w}}
   for(const l of [slot,...runs])for(const c of l)if(c){const q=goal(c);if(!c.pos)c.pos=[...q];else if(!c.up)for(let i=0;i<3;i++)c.pos[i]+=(q[i]-c.pos[i])*(c.seat>=PER&&abs(q[i]-c.pos[i])<.03?1:e)}}
 const spot=c=>{const q=c.pos||(c.pos=[...goal(c)]);return{x:q[0]*W,y:q[1]*H,s:q[2]*U}};
 // chỉ trả vị trí khi người đó đang ở bản đồ được chiếu
@@ -473,7 +482,7 @@ const _s=scene;scene=()=>{_s();const c=canvas(W*D,H*D),b=c.getContext('2d');b.sc
   b.globalAlpha=1;const e=b.createRadialGradient(X,Y,1,X,Y,G*.4);e.addColorStop(0,'#fffbe6');e.addColorStop(.35,'#ffe3a0cc');e.addColorStop(1,'#ffb36b00');b.fillStyle=e;b.beginPath();b.ellipse(X,Y,G*.4,G*.26,0,0,TAU);b.fill();
   for(const[x,y,w,p1,p2]of[[.1,.27,.07,'#c8553d','#8a2f2a'],[.93,.1,.05,'#e0b04a','#a3702a']]){const w1=W*w;b.fillStyle=p1;b.beginPath();b.arc(W*x,H*y,w1,0,TAU);b.fill();b.save();b.clip();b.fillStyle=p2;b.beginPath();b.arc(W*x-w1*.45,H*y+w1*.3,w1,0,TAU);b.fill();b.restore();b.strokeStyle='#ffe9b0';b.lineWidth=2;b.beginPath();b.ellipse(W*x,H*y,w1*1.6,w1*.4,-.3,0,TAU);b.stroke()}
   ['#3a4a86','#2e3a70','#222b58'].forEach((x,i)=>{const y=H*[.3,.54,.78][i];b.fillStyle=x;b.beginPath();b.moveTo(0,y+H*.03);b.quadraticCurveTo(W/2,y-H*.03,W,y+H*.03);b.lineTo(W,H);b.lineTo(0,H);b.fill();b.strokeStyle='#7fe3e0';b.globalAlpha=.5;b.lineWidth=2;b.beginPath();b.moveTo(0,y+H*.03);b.quadraticCurveTo(W/2,y-H*.03,W,y+H*.03);b.stroke();b.globalAlpha=1})};
-function resize(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;if(!W||!H)return;D=min(DMAX,devicePixelRatio||1);labels.clear();shown=null;cv.width=W*D;cv.height=H*D;U=min(W*.245,H*.172);sprites.clear();scene();draw(0)}
+function resize(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;if(!W||!H)return;D=min(DMAX,devicePixelRatio||1);labels.clear();shown=null;cv.width=W*D;cv.height=H*D;U=min(W*.245,H*.172);sprites.clear();lanes();seats();scene();draw(0)}
 const ro=new ResizeObserver(resize);document.fonts?.ready.then(()=>labels.clear());
 
 // ===== Đệ tử: vẽ một lần rồi dùng lại =====
@@ -511,11 +520,11 @@ function sprite(c){
 }
 function sword(x,y,a,s,c){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.fillStyle=c;g.beginPath();g.moveTo(0,-20);g.lineTo(2.6,-14);g.lineTo(2.2,8);g.lineTo(-2.2,8);g.lineTo(-2.6,-14);g.fill();g.fillStyle='#ffd566';g.fillRect(-6,8,12,2.5);g.fillStyle='#8f2a1f';g.fillRect(-1.6,10,3.2,8);g.restore()}
 const labels=new Map();
-function label(t,x,y,px,c,w=W*.34,f='"Alegreya Sans"'){
+function label(t,x,y,px,c,w=W*.34,f='"Alegreya Sans"',tran){
   px=Math.round(px);w=Math.round(w);const id=t+'|'+px+c+w;let q=labels.get(id);
   if(!q){g.font=`800 ${px}px ${f},system-ui,sans-serif`;const tw=min(w,g.measureText(t).width),cw=tw+px*.6+2,ch=px*1.7,k=canvas(cw*D,ch*D),b=k.getContext('2d');b.scale(D,D);b.font=g.font;b.textAlign='center';b.textBaseline='middle';b.lineJoin='round';b.lineWidth=px*.26;b.strokeStyle='#15323a';b.strokeText(t,cw/2,ch/2,w);b.fillStyle=c;b.fillText(t,cw/2,ch/2,w);
     if(labels.size>500)for(const z of [...labels.keys()].slice(0,200))labels.delete(z);labels.set(id,q={k,cw,ch,m:tw/2+4})}
-  x=max(q.m,min(W-q.m,x));g.drawImage(q.k,x-q.cw/2,y-q.ch/2,q.cw,q.ch)}
+  if(!tran)x=max(q.m,min(W-q.m,x));g.drawImage(q.k,x-q.cw/2,y-q.ch/2,q.cw,q.ch)}
 // quầng sáng: mỗi màu vẽ một lần
 const glows=new Map();function glow(c){let k=glows.get(c);if(!k){k=canvas(128,128);const b=k.getContext('2d'),q=b.createRadialGradient(64,64,2,64,64,64);q.addColorStop(0,c);q.addColorStop(.55,c+'77');q.addColorStop(1,c+'00');b.fillStyle=q;b.fillRect(0,0,128,128);glows.set(c,k)}return k}
 function body(x,y,s,t,w,col,q){
@@ -603,19 +612,22 @@ function disciple(c,p,dt){
   c.y=y;
 }
 // nhân vật tí hon chạy: thân áo màu cảnh giới, chân tay đung đưa
-function runner(c,p){
-  const k=p.s/33,d=c.run&&c.run.v<0?-1:1,t=time*(calm?4:11)+c.h%7,b=abs(sin(t))*2.4,R=REALM[c.lv];c.pop=min(1,c.pop+.05);
-  g.fillStyle='rgba(16,42,46,.35)';g.beginPath();g.ellipse(p.x,p.y+1,9*k,2.6*k,0,0,TAU);g.fill();
-  g.save();g.translate(p.x,p.y-b*k);g.scale(k*d*c.pop,k*c.pop);g.lineCap='round';
+const KHUNG=8;
+function runFrame(c,f,k){const R=REALM[c.lv],id='r'+R.r+c.girl+c.hair+f+'x'+k.toFixed(2);let s=sprites.get(id);if(s)return s;s=canvas(30*k*D,44*k*D);const g=s.getContext('2d'),t=f*TAU/KHUNG;g.scale(k*D,k*D);g.translate(15,40);g.lineCap='round';
   g.strokeStyle='#2a2430';g.lineWidth=3;for(const m of[1,-1]){const a=sin(t)*m*.8;g.beginPath();g.moveTo(0,-9);g.lineTo(sin(a)*8,-1-max(0,-sin(t)*m)*3);g.stroke()}
   g.fillStyle=R.r;g.beginPath();g.moveTo(-4,-20);g.lineTo(4.5,-20);g.lineTo(8,-7);g.lineTo(-8,-7);g.fill();g.fillStyle='#ffe9b0';g.fillRect(-5.5,-14.5,11,2);
   g.strokeStyle=shade(R.r,.75);g.lineWidth=3.2;for(const m of[1,-1]){const a=-sin(t)*m*.9;g.beginPath();g.moveTo(0,-18);g.lineTo(sin(a)*8,-12);g.stroke()}
   const h=['#1d1a20','#33211a','#20232e'][c.hair];g.fillStyle=h;g.beginPath();g.ellipse(-2,-26,6.6,c.girl?8.5:6.5,0,0,TAU);g.fill();if(c.girl){g.beginPath();g.ellipse(-7,-20,3,7,.5+sin(t)*.15,0,TAU);g.fill()}else{g.beginPath();g.arc(-1,-34,3.2,0,TAU);g.fill()}
   g.fillStyle='#f6cfa8';g.beginPath();g.ellipse(1.4,-25.5,5,5.4,0,0,TAU);g.fill();g.fillStyle=h;g.beginPath();g.ellipse(-.4,-30,6,2.8,-.15,0,TAU);g.fill();
-  g.fillStyle='#2b1a18';g.beginPath();g.arc(3.4,-25.6,.95,0,TAU);g.fill();g.restore();
+  g.fillStyle='#2b1a18';g.beginPath();g.arc(3.4,-25.6,.95,0,TAU);g.fill();
+  sprites.set(id,s);return s}
+function runner(c,p){
+  const k=p.s/33,d=c.run&&c.run.v<0?-1:1,t=time*(calm?4:11)+c.h%7,b=abs(sin(t))*2.4,q=RS()/33;c.pop=min(1,c.pop+.05);if(p.x<-30||p.x>W+30)return;
+  g.fillStyle='rgba(16,42,46,.35)';g.beginPath();g.ellipse(p.x,p.y+1,9*k,2.6*k,0,0,TAU);g.fill();
+  g.save();g.translate(p.x,p.y-b*k);g.scale(k*d*c.pop,k*c.pop);g.drawImage(runFrame(c,floor((t%TAU)/TAU*KHUNG),q),-15,-40,30,44);g.restore();
   if(pick===c){g.strokeStyle='#ffd566';g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y+1,13*k,4*k,0,0,TAU);g.stroke()}
 }
-function runTag(c,p){c.sayT=max(0,c.sayT-.016);label(c.name+(c.sayT&&c.say?': '+c.say.slice(0,10):''),p.x,p.y-46*p.s/33,13,c.kiep?'#a9d0ff':'#fff6e2',W*.42)}
+function runTag(c,p){c.sayT=max(0,c.sayT-.016);const x=p.x,m=GAP()*W;if(x<-m/2||x>W+m/2)return;label(c.name,x,p.y-45*p.s/33,10,c.kiep?'#a9d0ff':c.npc?'#d6dfdb':'#ffe9a8',m-5,undefined,true)}
 function tag(c,p){
   if(c.y==null)return;const R=REALM[c.lv],k=p.s/100,y=c.y;
   const px=13;label(c.npc?c.name:(c.seat+1)+'. '+c.name,p.x,p.y+17*k,px+1,c.npc?'#c9d3d0':'#fff6e2',p.s*.98);label(R.n,p.x,p.y+17*k+px+1,px,R.a,p.s*1.02);
