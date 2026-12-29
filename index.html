@@ -78,21 +78,25 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // ===== Cảnh giới: [tên, số bình luận để đi hết 4 giai đoạn, màu áo, màu linh khí] =====
 const REALM=[
  // map 1, phàm giới
- ['Luyện Khí',4,'#6f9f6a','#b4f0a0'],['Trúc Cơ',4,'#2f8f93','#86ecec'],['Kim Đan',8,'#d8912a','#ffd966'],['Nguyên Anh',8,'#c2503f','#ffab85'],['Hóa Thần',8,'#7a55a6','#d3a8ff'],
+ ['Luyện Khí',10,'#6f9f6a','#b4f0a0'],['Trúc Cơ',40,'#2f8f93','#86ecec'],['Kim Đan',240,'#d8912a','#ffd966'],['Nguyên Anh',1400,'#c2503f','#ffab85'],['Hóa Thần',4000,'#7a55a6','#d3a8ff'],
  // map 2, linh giới
- ['Luyện Hư',12,'#3d7f86','#a5f3e4'],['Hợp Thể',12,'#b0567f','#ffc0dc'],['Độ Kiếp',8,'#2c56a0','#9cc8ff'],
+ ['Luyện Hư',1500,'#3d7f86','#a5f3e4'],['Hợp Thể',1600,'#b0567f','#ffc0dc'],['Độ Kiếp',1700,'#2c56a0','#9cc8ff'],
  // map 3, tiên giới
- ['Chân Tiên',12,'#e9f1f0','#ffffff'],['Huyền Tiên',12,'#4f7fae','#c4e2ff'],['Kim Tiên',12,'#e3a92f','#ffe27a'],['Thái Ất',16,'#3f9a83','#b6ffe2'],['Đại La',16,'#8d3fa0','#ffb8f0'],['Tiên Vương',16,'#c8642a','#ffc890'],['Tiên Đế',20,'#b3261e','#ffd566'],
+ ['Chân Tiên',1800,'#e9f1f0','#ffffff'],['Huyền Tiên',1900,'#4f7fae','#c4e2ff'],['Kim Tiên',2000,'#e3a92f','#ffe27a'],['Thái Ất',2100,'#3f9a83','#b6ffe2'],['Đại La',2200,'#8d3fa0','#ffb8f0'],['Tiên Vương',2300,'#c8642a','#ffc890'],['Tiên Đế',2400,'#b3261e','#ffd566'],
  // map 4, Hồng Mông
- ['Bán Bộ Đạo',20,'#39406e','#b9c6ff'],['Hợp Đạo',20,'#2a6b7c','#9af0ff'],['Đạo Chủ',20,'#7b2f55','#ff9fcb'],['Đạo Tổ',24,'#8a6a24','#ffdf8c'],['Tế Đạo',24,'#2b2b33','#e4e4ee'],
- ['Hồng Mông Cảnh',24,'#5b3aa0','#cbb0ff'],['Hồng Mông Đế',28,'#a03048','#ffa5b5'],['Hồng Mông Chủ Tể',28,'#1f7a5e','#9bffd8'],['Vô Thủy',32,'#d9d4f0','#ffffff'],['Siêu Thoát',40,'#f2c14a','#fff3b0']
+ ['Bán Bộ Đạo',2500,'#39406e','#b9c6ff'],['Hợp Đạo',2600,'#2a6b7c','#9af0ff'],['Đạo Chủ',2700,'#7b2f55','#ff9fcb'],['Đạo Tổ',2800,'#8a6a24','#ffdf8c'],['Tế Đạo',2900,'#2b2b33','#e4e4ee'],
+ ['Hồng Mông Cảnh',3000,'#5b3aa0','#cbb0ff'],['Hồng Mông Đế',3100,'#a03048','#ffa5b5'],['Hồng Mông Chủ Tể',3200,'#1f7a5e','#9bffd8'],['Vô Thủy',3400,'#d9d4f0','#ffffff'],['Siêu Thoát',3600,'#f2c14a','#fff3b0']
 ].map(([n,q,c,a])=>({n,need:q*10,r:c,a}));
+// Linh lực: mỗi bình luận tốn 1. Có sẵn LINHLUC, sau đó 2 phút hồi 1 (LINHHOI mỗi giờ). Hết thì phải đợi, nên gõ liên tục cũng không vượt quá xa người khác
+// Nhờ vậy chỉ bình luận trong 12 tiếng thì cao nhất quanh Hóa Thần sơ kỳ, muốn nhanh hơn thì tặng quà
+const LINHLUC=90,LINHHOI=30;
+const linhLuc=c=>{const t=Date.now();c.e=min(LINHLUC,c.e+max(0,t-c.et)/36e5*LINHHOI);c.et=t;return c.e};
 const WORLD=['Phàm giới','Linh giới','Tiên giới','Hồng Mông'],START=[0,5,8,15],PER=10,TOP=REALM.length-1,tier=c=>c.lv<5?0:c.lv<8?1:c.lv<15?2:3;
 const STAGE=['sơ kỳ','trung kỳ','hậu kỳ','viên mãn'],part=c=>max(0,min(3,floor(c.xp/REALM[c.lv].need*4))),stage=c=>' '+(c.kiep?'độ kiếp':STAGE[part(c)]);
 // Độ kiếp: muốn vào Nguyên Anh phải đỡ 5 tia sét, mỗi cảnh giới sau thêm 1 tia
 const needKiep=lv=>lv+1>=3,BOLT=lv=>lv+3;
 // tỉ lệ vượt kiếp: gốc 35%. Thiên phú, thần thông, huyết mạch mỗi món cộng thêm theo phẩm (Phàm → Tiên). Mỗi lần thất bại cộng 10%, tối đa 95%
-const KIEP=[.03,.05,.08,.12,.16],kiepRate=c=>min(.95,.35+[1,2,3].reduce((a,k)=>a+(c.it[k]?KIEP[c.it[k].t]+min(.02,c.it[k].s*.002):0),0)+.1*c.kf);
+const KIEP=[.03,.05,.08,.12,.16],kiepRate=c=>min(.95,.35+[1,2,3].reduce((a,k)=>a+(c.it[k]?KIEP[c.it[k].t]+min(.02,c.it[k].s*.002):0),0)+.1*c.kf+(c.kx||0));
 // kiểu dáng nhân vật theo cảnh giới (chỗ ngồi, kiếm bay, vương miện...)
 const LOOK=[1,2,3,4,5,6,7,9,11,11,12,12,12,12,13],look=c=>LOOK[c.lv]||14;
 // ===== Cơ duyên từ quà: [thần thể, thiên phú, thần thông] → 5 phẩm → [tên, kiểu hiệu ứng, màu]. Sửa tên ở đây =====
@@ -101,7 +105,7 @@ const NEED=100; // cứ gom đủ chừng này xu là được một lần cơ d
 // tổng xu đã tặng → tỉ lệ % ra [Phàm, Huyền, Địa, Thiên, Tiên]
 const ODDS=[[100,[50,35,15,0,0]],[400,[0,45,40,15,0]],[1000,[0,0,45,40,15]],[2000,[0,0,0,50,50]],[2800,[0,0,0,0,100]]];
 const chance=(xu,fail)=>min(1,.4+xu*.0006+fail*.2); // 100 xu: 46%, 1000 xu: 100%, mỗi lần trượt cộng thêm 20%
-const giftPoint=xu=>17+3*xu; // điểm tu vi của quà, bình luận là 10
+const giftPoint=xu=>10+10*xu; // điểm tu vi của quà, bình luận là 10
 const KIND=['Thần thể','Thiên phú','Thần thông','Huyết mạch'];
 // Mỗi loại 5 dòng, từ Phàm phẩm tới Tiên phẩm. Thêm tên mới: viết vào CUỐI dòng, cách nhau dấu phẩy
 const NAMES_BY=[
@@ -168,12 +172,12 @@ function loot(c,coins){
   if(cards.length<6)cards.push({c:c.name,who:c,l:up?1:c.it[k].t,k,q:{...c.it[k]},up,from,t:0});
 }
 // ===== Cơ duyên từ bình luận: 20, 40, 60, 80 tiểu, 100 trung, sau đó cứ 50 bình luận một lần ngẫu nhiên theo tỉ lệ dưới đây =====
-// [tên, tỉ lệ %, tăng mấy tiểu cảnh giới (4 = trọn 1 đại cảnh giới), màu, các tình huống]
+// [tên, tỉ lệ %, tăng mấy tiểu cảnh giới, màu, các tình huống]
 const LUCK=[
- ['Tiểu cơ duyên',80,1,'#8df08a',['Nhặt Được Linh Thảo','Uống Linh Tuyền','Linh Thú Dẫn Đường','Tìm Thấy Linh Thạch']],
- ['Trung cơ duyên',18,2,'#7fd6ff',['Cao Nhân Chỉ Điểm','Nhặt Được Bí Tịch','Ăn Nhầm Linh Quả']],
- ['Đại cơ duyên',2,3,'#d9a0ff',['Lạc Vào Cổ Động Phủ','Nhận Truyền Thừa','Tắm Trong Tiên Trì']],
- ['Cơ duyên hiếm nhất',0,4,'#ffd34d',['Ngộ Đạo']]];
+ ['Tiểu cơ duyên',80,.5,'#8df08a',['Nhặt Được Linh Thảo','Uống Linh Tuyền','Linh Thú Dẫn Đường','Tìm Thấy Linh Thạch']],
+ ['Trung cơ duyên',18,1,'#7fd6ff',['Cao Nhân Chỉ Điểm','Nhặt Được Bí Tịch','Ăn Nhầm Linh Quả']],
+ ['Đại cơ duyên',2,2,'#d9a0ff',['Lạc Vào Cổ Động Phủ','Nhận Truyền Thừa','Tắm Trong Tiên Trì']],
+ ['Cơ duyên hiếm nhất',0,3,'#ffd34d',['Ngộ Đạo']]];
 const due=n=>n<=100?n>0&&n%20===0:n%50===0,nextLuck=n=>n<100?20-n%20:50-n%50;
 const cmLuck=n=>{if(n<100)return 0;if(n===100)return 1;let z=random()*100,i=0;while(i<2&&(z-=LUCK[i][1])>=0)i++;return i};
 // Quà cũng cho cơ duyên: từ 10 xu tiểu, từ 30 xu trung, từ 100 xu đại. Quà lẻ dưới 10 xu được cộng dồn
@@ -182,16 +186,16 @@ const GIFTLUCK=[[100,2],[30,1],[10,0]];
 const NGODAO=5,XUMOC=[100,200,500,1000],CMMOC=[500,1000,2000];
 const crossed=(l,a,b)=>{const z=l.at(-1);return l.filter(m=>a<m&&b>=m).length+max(0,floor((b-z)/1000))-max(0,floor((a-z)/1000))};
 function ngoDao(c,l,a,b){for(let n=min(200,crossed(l,a,b));n>0;n--)if(random()*100<NGODAO){c.lq.push(3);return}}
-function giftLuck(c,coins){c.sm+=coins;const q=GIFTLUCK.find(q=>c.sm>=q[0]);if(q){c.sm=0;c.lq.push(q[1])}ngoDao(c,XUMOC,c.coins-coins,c.coins);luck(c)}
+function giftLuck(c,coins){c.sm+=coins;const q=GIFTLUCK.find(q=>c.sm>=q[0]);if(q){const m=max(1,floor(c.sm/100));c.sm=0;c.lq.push(q[1]===2?[2,m]:q[1])}ngoDao(c,XUMOC,c.coins-coins,c.coins);luck(c);hoDao(c)}
 function luck(c){
-  if(c.up||!c.lq.length)return;const i=c.lq.shift(),L=LUCK[i];
-  const nx=REALM[min(TOP,c.lv+1)].need,add=L[2]/4;
-  if(c.kiep)c.bank+=Math.round(add*nx); // đang độ kiếp: phần thưởng nhận sau khi vượt kiếp
-  else{const pos=c.xp/REALM[c.lv].need+add+1e-9;if(pos<1)c.xp=Math.round(pos*REALM[c.lv].need);else if(c.lv===TOP){c.xp=REALM[TOP].need;c.asc+=100*L[2]}
-    else{const rest=Math.round((pos-1)*nx);if(needKiep(c.lv))startKiep(c,rest);else{c.xp=rest;rise(c)}}}
+  if(c.up||!c.lq.length)return;const q=c.lq.shift(),i=q[0]??q,m=q[1]||1,L=LUCK[i];
+  // quy ra điểm theo cảnh giới đang đứng, quà lớn (m lần) thì tính nối tiếp qua các cảnh giới sau
+  let v=c.kiep?min(TOP,c.lv+1):c.lv,at0=c.kiep?0:min(1,c.xp/REALM[v].need),left4=L[2]*m/4,add=0;
+  while(left4>1e-9){const u=v===TOP?left4:min(left4,1-at0);add+=u*REALM[v].need;left4-=u;at0=0;if(v<TOP)v++}
+  add=Math.round(add);if(c.kiep)c.bank+=add;else{c.xp+=add;settle(c)} // đang độ kiếp: phần thưởng nhận sau khi vượt kiếp
   const p=at(c);sparks(c,i===3?90:36,L[3]);if(p){fx.push({k:'r',x:p.x,y:p.y-p.s*.45,t:0,d:1,c:L[3],s:p.s*(1+i*.4)});if(i===3)flash=1}
-  const n=L[4][floor(random()*L[4].length)];speak('Chúc mừng '+clean(c.name)+(i===3?' ngộ đạo, gặp cơ duyên hiếm nhất':' gặp '+L[0].toLowerCase()+', '+n.toLowerCase()),1);
-  if(cards.length<8)cards.push({c:c.name,who:c,l:[0,1,3,4][i],ev:L,n,now:c.kiep?'vượt kiếp xong sẽ nhận':REALM[c.lv].n+stage(c),t:0});
+  const n=L[4][floor(random()*L[4].length)];speak('Chúc mừng '+clean(c.name)+(i===3?' ngộ đạo, gặp cơ duyên hiếm nhất':' gặp '+L[0].toLowerCase()+(m>1?' nhân '+m:'')+', '+n.toLowerCase()),1);
+  if(cards.length<8)cards.push({c:c.name,who:c,l:[0,1,3,4][i],ev:L,m,n,now:c.kiep?'vượt kiếp xong sẽ nhận':REALM[c.lv].n+stage(c),t:0});
   luck(c); // còn cơ duyên đang chờ thì nhận tiếp
 }
 function cast(c){const q=item(2,c.it[2]);if(!q){float(c,'Chưa có thần thông','#ffd9c0');return}if(castWait>0||!at(c))return;castWait=2.4;const p=at(c);fx.push({k:'s',x:p.x,y:p.y,s:p.s,t:0,d:2.2,w:q[1],c:q[2],who:c});say(c.name+': '+q[0]+'!',2.2);flash=.5}
@@ -204,15 +208,15 @@ const RUNNERS=9; // số nhân vật tí hon chạy phía dưới, ưu tiên ng�
 let view=0,wait=0,fade=0;
 let all=new Map(),slot=Array(PER*4).fill(null),noteK=0,pick=null,demo=true,fx=[],note='',noteT=0,storm=0,flash=0,nextDemo=1.5,time=0,dirty=0,music=false;
 
-function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,sm:0,lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
+function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,sm:0,hl:0,j:Date.now(),ho:0,e:LINHLUC,et:Date.now(),lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
 // ===== Nhân vật máy: ngồi kín phàm giới lúc phòng còn vắng, có chữ NPC để người xem biết. Người thật vào thì đá bay từng nhân vật =====
 const NPC=['Hổ Tinh','Thỏ Tinh','Khôi Lỗi','Mộc Nhân','Hồ Ly','Rùa Thần','Hạc Tiên','Gấu Mập','Cáo Trắng','Ếch Thần','Sóc Tinh','Chuột Đồng','Mèo Đen','Vịt Trời'];
 let kicks=[],npcT=1;
-function spawnNpc(){for(const[k,c]of all)if(c.npc)all.delete(k);const n=[...all.values()].filter(c=>home(c)===0).length;NPC.slice(0,max(0,NPC.length-n)).forEach((t,i)=>{const c=mk('NPC '+t,{npc:i+1,key:'npc-'+i,xp:10*(i%4)});all.set(c.key,c)});seats()}
+function spawnNpc(){for(const[k,c]of all)if(c.npc)all.delete(k);const n=[...all.values()].filter(c=>home(c)===0).length;NPC.slice(0,max(0,NPC.length-n)).forEach((t,i)=>{const c=mk('NPC '+t,{npc:i+1,key:'npc-'+i,xp:REALM[0].need/4*(i%4)});all.set(c.key,c)});seats()}
 function kickNpc(c){ // người mới lao từ mép vào, đá văng nhân vật máy đang ngồi cao nhất
   let v=null;for(const d of all.values())if(d.npc&&(!v||d.npc<v.npc))v=d;if(!v)return;const q=v.pos||goal(v);all.delete(v.key);const d=q[0]<.5||(q[0]===.5&&c.h%2)?1:-1;
   kicks.push({c:v,x:q[0],y:q[1],k:q[2],d,t:-.38,sit:v.seat<PER});seats();c.pos=[d>0?-.12:1.12,q[1],q[2]]}
-function npcTick(dt){if((npcT-=dt)>0)return;npcT=1.1+random()*1.4;const l=[...all.values()].filter(c=>c.npc);if(!l.length)return;const c=l[floor(random()*l.length)];c.xp=(c.xp+10)%40;c.say=['tu','tu','kiếm','đan'][floor(random()*4)];c.sayT=1.8;if(view===0)float(c,'+10')}
+function npcTick(dt){if((npcT-=dt)>0)return;npcT=1.1+random()*1.4;const l=[...all.values()].filter(c=>c.npc);if(!l.length)return;const c=l[floor(random()*l.length)];c.xp=(c.xp+10)%REALM[0].need;c.say=['tu','tu','kiếm','đan'][floor(random()*4)];c.sayT=1.8;if(view===0)float(c,'+10')}
 function drawKicks(dt){
   kicks=kicks.filter(f=>(f.t+=dt)<1.5);if(view)return;
   for(const f of kicks){const u=max(0,f.t)/1.5,s=f.k*U,x0=f.x*W,y0=f.y*H,x=x0+f.d*W*1.1*u,y=y0-H*.95*u+H*.62*u*u;
@@ -262,15 +266,21 @@ const at=c=>home(c)===view&&(slot.includes(c)||runs[view].includes(c))?spot(c):n
 function setView(k){if(k!==view){view=k;fx=[];fade=1}tabs()}
 function tabs(){const n=[0,0,0,0];for(const c of all.values())if(!c.npc)n[c.up?tier(c)-1:tier(c)]++;
   WORLD.forEach((w,k)=>{const b=$('m'+k);b.textContent=(k+1)+'. '+w+' ('+n[k]+')';b.setAttribute('aria-pressed',k===view)});}
-function arrive(c){c.up=0;c.pos=null;c.run=null;c.seat=99;seats();c.xp+=c.bank;c.bank=0;settle(c);luck(c);c.pop=0;sparks(c,50,REALM[c.lv].a);say(c.name+' đã tới '+WORLD[tier(c)]+'!',3);luck(c);rank()}
+function arrive(c){c.up=0;c.pos=null;c.run=null;c.seat=99;seats();c.xp+=c.bank;c.bank=0;settle(c);luck(c);c.pop=0;sparks(c,50,REALM[c.lv].a);say(c.name+' đã tới '+WORLD[tier(c)]+'!',3);luck(c);hoDao(c);rank()}
 const float=(c,t,k='#ffd566')=>{const p=at(c);if(p)fx.push({k:'t',x:p.x+p.s*.3,y:p.y-p.s*.72,t:0,d:1.3,s:t,c:k})};
 const sparks=(c,n,k)=>{const p=at(c);if(p&&!calm&&fx.length<350)for(let i=0;i<n;i++){const a=random()*TAU,v=40+random()*110;fx.push({k:'p',x:p.x,y:p.y-p.s*.5,vx:cos(a)*v,vy:sin(a)*v-40,t:0,d:.7+random()*.6,c:k,r:2+random()*3})}};
 const say=(t,d=3,k=1,sys)=>{if(!sys&&quiet())return;note=t;noteT=d;noteK=k};
 function rise(c){ // lên một đại cảnh giới
   const k=tier(c),p=at(c);c.lv++;sparks(c,30,REALM[c.lv].a);if(p)fx.push({k:'r',x:p.x,y:p.y-p.s*.45,t:0,d:.9,c:REALM[c.lv].a,s:p.s});
   if(tier(c)!==k){c.up=.01;say(c.name+(c.lv===15?' siêu thoát tới ':' phi thăng ')+WORLD[tier(c)]+'!',4,k);speak('Người chơi '+clean(c.name)+(c.lv===8?' vượt thiên kiếp':' độ kiếp '+REALM[c.lv-1].n)+' thành công, phi thăng '+WORLD[tier(c)],1)}else{say(c.name+' đột phá '+REALM[c.lv].n+'!',3,k);if(c.lv<3)speak(clean(c.name)+' đột phá '+REALM[c.lv].n)}}
-function startKiep(c,bank){c.xp=REALM[c.lv].need;c.bank+=bank;c.kiep=1;storm=2;speak('Người chơi '+clean(c.name)+' bắt đầu độ kiếp '+(START.includes(c.lv+1)?'phi thăng '+WORLD[START.indexOf(c.lv+1)]:REALM[c.lv+1].n)+', '+BOLT(c.lv)+' tia sét',1);say(c.name+' độ kiếp '+REALM[c.lv+1].n+', '+BOLT(c.lv)+' tia sét, '+Math.round(kiepRate(c)*100)+'%',3.2)}
+function startKiep(c,bank){c.xp=REALM[c.lv].need;c.bank+=bank;c.kiep=1;storm=2;if(!lang)speak('Người chơi '+clean(c.name)+' bắt đầu độ kiếp '+(START.includes(c.lv+1)?'phi thăng '+WORLD[START.indexOf(c.lv+1)]:REALM[c.lv+1].n)+', '+BOLT(c.lv)+' tia sét',1);say(c.name+' độ kiếp '+REALM[c.lv+1].n+', '+BOLT(c.lv)+' tia sét, '+Math.round(kiepRate(c)*100)+'%',3.2)}
+// Hộ đạo: tặng quà tích pháp lực, cứ 100 xu tự vượt một lần thiên kiếp và tăng 25% tỉ lệ thành công
+let lang=0;
+function hoDao(c){let n=0;lang=1;try{while(c.kiep&&!c.up&&c.hl>=100&&n<40){n++;c.hl-=100;c.kx=.25;c.kiep=BOLT(c.lv);gain(c,0,-1);c.kx=0}}finally{lang=0}
+  if(n&&!c.up)speak('Người chơi '+clean(c.name)+' được quà hộ đạo, đã tới '+REALM[c.lv].n+(c.kiep?', đang chờ độ kiếp tiếp':stage(c)),1)}
 function settle(c){ // đủ tu vi thì đột phá, từ Nguyên Anh trở đi phải độ kiếp trước. Điểm dư được giữ lại
+  // chưa tặng xu thì 12 tiếng đầu dừng ở Hóa Thần sơ kỳ, phần dư cất vào c.ho rồi trả lại sau
+  if(c.lv===4&&!c.kiep){const z=REALM[4].need/4-1;if(!c.coins&&Date.now()-c.j<432e5){if(c.xp>z){c.ho+=c.xp-z;c.xp=z}}else if(c.ho){c.xp+=c.ho;c.ho=0}}
   while(!c.up&&!c.kiep&&c.xp>=REALM[c.lv].need){const q=REALM[c.lv].need;
     if(c.lv===TOP){c.asc+=c.xp-q;c.xp=q;break}
     if(needKiep(c.lv)){startKiep(c,c.xp-q);break}
@@ -278,13 +288,13 @@ function settle(c){ // đủ tu vi thì đột phá, từ Nguyên Anh trở đi 
 }
 // n = điểm, xu = số xu nếu là quà
 function gain(c,n,xu=0){
-  if(c.up||n<=0){if(xu)c.bank+=n;return}const l0=c.lv,s0=part(c);
+  if(c.up||n<=0&&xu>=0){if(xu>0)c.bank+=n;return}const l0=c.lv,s0=part(c);
   if(c.kiep){ // mỗi bình luận đỡ 1 tia. Quà: cứ 100 xu đỡ thêm 1 tia, nhiều nhất 5 tia một lần
-    const all=BOLT(c.lv),b=xu?min(5,1+floor(xu/100)):1;if(xu)c.bank+=Math.round(n*boost(c));
+    const all=BOLT(c.lv),b=xu>0?min(all,xu<10?1:xu<30?2:xu<100?4:all):1;if(xu>0)c.bank+=Math.round(n*boost(c));
     c.kiep=min(all+1,c.kiep+b);storm=1.4;flash=1;const p=at(c);if(p)for(let i=0;i<b;i++)fx.push({k:'b',x:p.x,y:p.y-p.s*.9,t:-i*.12,d:.35,seed:random()*99});sparks(c,14,'#cfe4ff');float(c,'Đỡ sét '+(c.kiep-1)+'/'+all,'#dcecff');
     if(c.kiep>all){c.kiep=0;
-      if(random()<kiepRate(c)){c.kf=0;c.xp=c.bank;c.bank=0;rise(c);if(!c.up)speak('Người chơi '+clean(c.name)+' độ kiếp thành công, đột phá '+REALM[c.lv].n,1);settle(c)}
-      else{c.kf++;c.xp=REALM[c.lv].need/2;storm=2.5;sparks(c,40,'#4a4a5a');float(c,'Thất bại!','#ff9d8a');say(c.name+' độ kiếp thất bại, tụt về hậu kỳ!',3.4);speak('Người chơi '+clean(c.name)+' độ kiếp thất bại, tụt về hậu kỳ',1)}}
+      if(random()<kiepRate(c)){c.kf=0;c.xp=c.bank;c.bank=0;rise(c);if(!c.up&&!lang)speak('Người chơi '+clean(c.name)+' độ kiếp thành công, đột phá '+REALM[c.lv].n,1);settle(c)}
+      else{c.kf++;c.xp=REALM[c.lv].need/2;storm=2.5;const z=c.bank;c.bank=0;sparks(c,40,'#4a4a5a');float(c,'Thất bại!','#ff9d8a');say(c.name+' độ kiếp thất bại, tụt về hậu kỳ!',3.4);if(!lang)speak('Người chơi '+clean(c.name)+' độ kiếp thất bại, tụt về hậu kỳ',1);c.xp+=z;settle(c)}}
     return}
   n=Math.round(n*boost(c));c.xp+=n;float(c,'+'+n);settle(c);
   if(c.lv===l0&&!c.kiep&&part(c)!==s0){float(c,STAGE[part(c)]+'!',REALM[c.lv].a);sparks(c,12,REALM[c.lv].a);if(part(c)===3)say(c.name+' '+REALM[c.lv].n+' viên mãn!',2,tier(c))}
@@ -297,18 +307,19 @@ function comment(name,text='',o){
   const key=o?.key||name.toLowerCase();let c=all.get(key);const fresh=!c;
   if(fresh){c=mk(name,{...o,key});c.seen=dirty+1;touch(c);kickNpc(c);all.set(key,c);makeRoom()}
   c.seen=++dirty;touch(c);seats();c.say=text;c.sayT=2.6;
-  if(!fresh&&/^xem\b/.test(plain(text))){if(quiet()){const has=c.it.map((z,k)=>z?KIND[k].toLowerCase()+' '+item(k,z)[0].replace(' Huyết Mạch',''):'').filter(Boolean);speak(clean(c.name)+', '+REALM[c.lv].n+stage(c)+(has.length?', có '+has.join(', '):'')+(c.lv>=2&&c.lv<TOP?', tỉ lệ vượt kiếp '+Math.round(kiepRate(c)*100)+' phần trăm':'')+', còn '+nextLuck(c.cm)+' bình luận tới cơ duyên');return}
+  if(!fresh&&/^xem\b/.test(plain(text))){if(quiet()){const has=c.it.map((z,k)=>z?KIND[k].toLowerCase()+' '+item(k,z)[0].replace(' Huyết Mạch',''):'').filter(Boolean);speak(clean(c.name)+', '+REALM[c.lv].n+stage(c)+(has.length?', có '+has.join(', '):'')+(c.lv>=2&&c.lv<TOP?', tỉ lệ vượt kiếp '+Math.round(kiepRate(c)*100)+' phần trăm':'')+', còn '+nextLuck(c.cm)+' bình luận tới cơ duyên'+(linhLuc(c)<1?', linh lực đang hồi':', còn '+floor(c.e)+' linh lực'));return}
     cards=cards.filter(x=>!x.me);if(cards.length<6)cards.push({c:c.name,me:c,t:0});return}
   if(!fresh&&/^chieu\b/.test(plain(text)))cast(c);
   if(fresh){welcome(clean(c.name));sparks(c,16,'#fff2c4');if(!quiet())float(c,'Nhập môn!');rank();return}
-  c.cm++;if(due(c.cm))c.lq.push(cmLuck(c.cm));ngoDao(c,CMMOC,c.cm-1,c.cm);
+  if(linhLuc(c)<1){if(c.kiep)gain(c,10);else float(c,'Linh lực đang hồi','#c9d3d0');rank();return}
+  c.e--;c.cm++;if(due(c.cm))c.lq.push(cmLuck(c.cm));ngoDao(c,CMMOC,c.cm-1,c.cm);
   const t=plain(text);
   if(/\bdan\b/.test(t)){const r=random();if(r<.15){float(c,'Nổ lò đan!','#ff9d7a');sparks(c,20,'#ff7a45')}else gain(c,r>.85?30:r>.5?15:10)}
   else{if(/\bkiem\b/.test(t))c.sword=3;gain(c,10)}
   luck(c);rank();
 }
 // coins = số xu của quà
-function gift(name,key,coins=1){const c=all.get(key||(name||'').trim().toLowerCase())||(key?null:pick);if(!c)return;coins=max(1,floor(coins)||1);c.seen=++dirty;touch(c);seats();sparks(c,50,'#ffd566');speak('Cảm ơn '+clean(c.name)+' tặng '+coins+' xu',1);loot(c,coins);gain(c,giftPoint(coins),coins);giftLuck(c,coins);rank()}
+function gift(name,key,coins=1){const c=all.get(key||(name||'').trim().toLowerCase())||(key?null:pick);if(!c)return;coins=max(1,floor(coins)||1);c.seen=++dirty;touch(c);seats();sparks(c,50,'#ffd566');speak('Cảm ơn '+clean(c.name)+' tặng '+coins+' xu',1);loot(c,coins);c.hl+=coins;gain(c,giftPoint(coins),coins);giftLuck(c,coins);rank()}
 window.tuTien={comment,gift}; // để nối với nguồn đọc bình luận tự động
 // ===== Giọng đọc =====
 // 'game': giọng AI chạy ngay trên máy, không cần mạng sau khi tải. Cần file giong.onnx nằm cạnh index.html
@@ -362,12 +373,12 @@ $('voice').onclick=()=>{const l=viVoice()?['game','may','tat']:['game','tat'];vm
 document.readyState==='loading'?addEventListener('DOMContentLoaded',loadVoice):loadVoice();
 const score=c=>c.lv*1e9+c.asc*1e3+c.xp+c.kiep;
 function rank(){seats();$('top').replaceChildren(...slot.filter(c=>c&&!c.npc).sort((a,b)=>score(b)-score(a)).slice(0,3).map((c,i)=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=(i+1)+'. '+c.name+' ';l.append(b,REALM[c.lv].n+stage(c));return l}));$('top').hidden=!all.size;tabs();save()}
-const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day','sm'];
+const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day','sm','hl','e','et','j','ho'];
 const dump=(n=1e9)=>{let l=[...all.values()].filter(c=>!c.fake&&!c.npc);if(l.length>n)l=l.sort((a,b)=>left(b)-left(a)||score(b)-score(a)||b.seen-a.seen).slice(0,n);
   return l.map(c=>[...FIELD.map(k=>k==='key'&&c.key===c.name.toLowerCase()?0:c[k]),c.it.map(q=>q?[q.t,q.i,q.s]:0)])};
 const undump=a=>Array.isArray(a)?a.map(c=>{if(!Array.isArray(c))return c;const o={};FIELD.forEach((k,i)=>o[k]=c[i]);o.key=o.key||String(o.name).toLowerCase();o.it=(c.at(-1)||[]).map(q=>q?{t:q[0],i:q[1],s:q[2]}:null);return o}):a;
 // lưu đều đặn kể cả khi bình luận dồn liên tục, và lưu ngay khi rời trang. Máy hết chỗ thì giữ người tặng quà và tu vi cao trước
-let sv=0;function saveNow(){clearTimeout(sv);sv=0;for(let n=MAXP;n>50;n=n>>1)try{localStorage.setItem('tutien6',JSON.stringify(dump(n)));for(const k of['tutien3','tutien4','tutien5'])localStorage.removeItem(k);localStorage.setItem('tutien-ngay',JSON.stringify(liveDay));localStorage.setItem('tutien-doc2',JSON.stringify({at:Date.now(),k:[...taken].filter(z=>!z[1]).map(z=>z[0])}));return}catch(e){for(const k of['tutien3','tutien4'])try{localStorage.removeItem(k)}catch{return}}}
+let sv=0;function saveNow(){clearTimeout(sv);sv=0;for(let n=MAXP;n>50;n=n>>1)try{localStorage.setItem('tutien7',JSON.stringify(dump(n)));for(const k of['tutien3','tutien4','tutien5','tutien6'])localStorage.removeItem(k);localStorage.setItem('tutien-ngay',JSON.stringify(liveDay));localStorage.setItem('tutien-doc2',JSON.stringify({at:Date.now(),k:[...taken].filter(z=>!z[1]).map(z=>z[0])}));return}catch(e){for(const k of['tutien3','tutien4'])try{localStorage.removeItem(k)}catch{return}}}
 function save(){if(!sv)sv=setTimeout(saveNow,all.size>1000?4000:800)}
 addEventListener('pagehide',()=>{if(sv)saveNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&sv)saveNow()});
 function drop(f){for(const[k,c]of all)if(f(c)){all.delete(k);if(pick===c)pick=null}if(!all.size||![...all.values()].some(c=>tier(c)>=view))view=0;rank()}
@@ -377,7 +388,7 @@ $('f').onsubmit=e=>{e.preventDefault();const n=$('who').value.trim();if(!n){if(p
 $('all').onclick=()=>{for(const l of[slot,...runs])for(const c of l)if(c&&!c.npc)gain(c,10);rank()};
 $('gift').onclick=()=>{$('gn').value=$('who').value.trim()||pick?.name||'';$('gm').textContent='';$('gd').showModal()};$('gx').onclick=()=>$('gd').close();
 $('coins').replaceChildren(...[1,10,30,100,1000,2800].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v+' xu';b.onclick=()=>{const n=$('gn').value.trim();if(!n){$('gm').textContent='Nhập tên người tặng.';return}const k=pick&&pick.name===n?pick.key:n.toLowerCase();if(!all.has(k))comment(n,'');gift(n,k,v);$('who').value='';$('gd').close()};return b}));
-const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Bình luận <b>20, 40, 60, 80, 100</b> lần gặp cơ duyên','Sau 100 lần, cứ <b>50</b> bình luận gặp một cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
+const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Tặng quà <b>hộ đạo</b> giúp vượt thiên kiếp','Hết linh lực thì chờ, <b>2 phút</b> hồi một lần tu','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Bình luận <b>20, 40, 60, 80, 100</b> lần gặp cơ duyên','Sau 100 lần, cứ <b>50</b> bình luận gặp một cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
 // nhắc theo dõi bằng giọng: lần đầu sau 1 phút, sau đó 3 phút một lần, chờ lúc ít câu đang đợi (tối đa thêm 1 phút)
 const FOLLOW=['Mọi người nhớ bấm phô lâu, để ngày mai vào tu luyện tiếp nhé','Tu vi của mọi người đã được lưu lại. Bấm phô lâu, để ngày mai chơi tiếp nhé','Ai chưa phô lâu thì bấm phô lâu, ngày mai chúng ta cùng độ kiếp tiếp nhé'];let folI=0,folT=60;
 function followTick(dt){if(vm==='tat'||!ready||(folT-=dt)>0)return;if((vq.length||hello.length)&&folT>-60)return;folT=180;speak(FOLLOW[folI++%FOLLOW.length],1)}
@@ -528,7 +539,7 @@ function card(dt){
   g.fillStyle=col;g.beginPath();g.roundRect(x-3,y-3,w+6,h+6,14);g.fill();g.fillStyle='#17303a';g.beginPath();g.roundRect(x,y,w,h,12);g.fill();
   if(q.me){const c=q.me;T(c.name,24,23,'#ffd566','Alegreya');T(REALM[c.lv].n+stage(c)+', tu nhanh x'+boost(c).toFixed(2).replace('.',','),50,16,'#fff6e2');
     c.it.forEach((z,k)=>{const d=item(k,z);T(KIND[k]+': '+(d?(k===3?d[0].replace(' Huyết Mạch',''):d[0])+(hang(k,z)?' hạng '+hang(k,z):'')+(z.s?' +'+z.s:''):'chưa có'),78+k*24,17,d?RANK[z.t][2]:'#9fb4b8')});T((c.lv>=2&&c.lv<TOP?'Vượt kiếp '+Math.round(kiepRate(c)*100)+'%. ':'')+'Cơ duyên: còn '+nextLuck(c.cm)+' bình luận',176,15,'#fff6e2')}
-  else if(q.ev){T(q.c+' gặp '+q.ev[0].toLowerCase(),28,18,'#fff6e2');T(q.n,66,q.ev[2]===4?40:28,col,'Alegreya');T((q.ev[2]===4?'Tăng 1 đại cảnh giới: ':'Tăng '+q.ev[2]+' tiểu cảnh giới: ')+q.now,106,17,col)}
+  else if(q.ev){T(q.c+' gặp '+q.ev[0].toLowerCase(),28,18,'#fff6e2');T(q.n,66,q.ev===LUCK[3]?40:28,col,'Alegreya');T('Tăng '+(q.ev[2]*q.m<1?'nửa':q.ev[2]*q.m)+' tiểu cảnh giới: '+q.now,106,17,col)}
   else{T(q.up?q.c+' cường hóa '+KIND[q.k].toLowerCase():q.from?q.c+' tiến hóa từ '+q.from:q.c+' kích hoạt '+KIND[q.k].toLowerCase(),28,18,'#fff6e2');T(item(q.k,q.q)[0]+(q.q.s?' +'+q.q.s:''),66,30,col,'Alegreya');const hg=hang(q.k,q.q);T(RANK[q.q.t][0]+(hg?', hạng '+hg:'')+(q.k!==2&&!q.up?', độc nhất phiên này':''),106,18,col)}
   g.restore();
 }
@@ -610,12 +621,13 @@ let last=0;// máy yếu: tự hạ độ nét rồi hạ xuống 30 hình/giây
 let slow=0,fcount=0,ftime=0,low=0;
 function frame(n){requestAnimationFrame(frame);if((low>=2||making)&&n-last<30)return;const gap=n-last,dt=min(.1,gap/1000||0);last=n;step(dt);
   if(gap<400){ftime+=gap;fcount++}if(fcount>=50){const a=ftime/fcount;fcount=ftime=0;slow=a>(low>=2?42:24)?slow+1:0;if(slow>=2&&low<4&&!document.hidden){slow=0;low++;if(low!==2){DMAX=low===1?1.25:low===3?1:.85;resize()}}}}
-function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),sm:max(0,+c.sm||0),seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
+function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),sm:max(0,+c.sm||0),hl:max(0,+c.hl||0),j:+c.j||0,ho:max(0,+c.ho||0),e:c.et>0?max(0,min(LINHLUC,+c.e||0)):LINHLUC,et:c.et>0?min(Date.now(),+c.et):Date.now(),seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
   // món đang có chủ luôn được giữ. Món từng xuất hiện chỉ quay lại khi sang phiên mới (nghỉ quá 3 tiếng)
   for(const c of all.values())for(const k of[0,1,3]){const q=c.it[k];if(!q)continue;const id=k+'-'+q.t+'-'+q.i;if(taken.has(id))c.it[k]=null;else taken.set(id,false)}
   try{const z=JSON.parse(localStorage.getItem('tutien-doc2'));if(z&&Date.now()-z.at<108e5)for(const id of z.k)if(!taken.has(id))taken.set(id,false)}catch{}}
 function start(s){
-  s=s||{};let a=s.list;if(!a)try{a=JSON.parse(localStorage.getItem('tutien6'))||JSON.parse(localStorage.getItem('tutien5'));if(!a){a=JSON.parse(localStorage.getItem('tutien4'));a?.forEach(c=>{delete c.it;c.coins=0})}if(!a){a=JSON.parse(localStorage.getItem('tutien3'));a?.forEach(c=>{c.lv=[0,0,1,2,3,4,5,6,7,7,8,10,12,14][c.lv]||0;c.xp=0})}}catch{}load(a);
+  s=s||{};let a=s.list;if(!a)try{a=JSON.parse(localStorage.getItem('tutien7'));if(!a){a=JSON.parse(localStorage.getItem('tutien6'))||JSON.parse(localStorage.getItem('tutien5'));if(!a){a=JSON.parse(localStorage.getItem('tutien4'));a?.forEach(c=>{delete c.it;c.coins=0})}if(!a){a=JSON.parse(localStorage.getItem('tutien3'));a?.forEach(c=>{c.lv=[0,0,1,2,3,4,5,6,7,7,8,10,12,14][c.lv]||0;c.xp=0})}
+    const O=[4, 4, 8, 8, 8, 12, 12, 8, 12, 12, 12, 16, 16, 16, 20, 20, 20, 20, 24, 24, 24, 28, 28, 32, 40];a=undump(a);a?.forEach(c=>{const l=min(TOP,max(0,c.lv|0));c.xp=(+c.xp||0)/O[l]/10*REALM[l].need;c.bank=(+c.bank||0)/O[min(TOP,l+1)]/10*REALM[min(TOP,l+1)].need;c.e=c.et=0})}}catch{}load(a);
   const on=s.demo??false;if(on)[['Tí Nị',2],['Cô Ba',1],['Hà My',4],['Mèo Lười',2],['Anh Tư',3],['Bảo Nè',0],['Kẹo Dừa',0],['Linh Lung',7],['Bún Chả',5],['Tuấn Trà Đá',14],['Chú Bảy',9],['Bé Na',1],['Tèo',0],['Lan Anh',0],['Bác Hai',1],['Cu Tí',0],['Mập',0],['Sóc Nâu',0],['Gấu Con',0],['Dì Tám',0],['Bi Bo',0],['Thỏ Trắng',0],['Hạt Mít',0],['Bé Đậu',20],['Ông Sáu',24]].forEach(([n,lv],i)=>all.has(n.toLowerCase())||all.set(n.toLowerCase(),mk(n,{key:n.toLowerCase(),lv,xp:i===3||i===8?REALM[lv].need:lv===4?60:lv===24?300:10*(i%3),fake:true,seen:++dirty,cm:14+i%6,kiep:i===3||i===8?3:0,coins:RANK[i%5][1],it:[0,1,2,3].map(k=>(i+k)%3?pull(k,i%5,null,true):null)})));
   setDemo(on);spawnNpc();rank();ro.observe(cv);requestAnimationFrame(frame);
 }
