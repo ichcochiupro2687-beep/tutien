@@ -167,20 +167,20 @@ function loot(c,coins){
   {const d=item(k,c.it[k])[0],hg=hang(k,c.it[k]);speak('Chúc mừng '+clean(c.name)+' gặp đại đại cơ duyên, '+(up?'cường hóa ':from?'tiến hóa lên ':'nhận được ')+d+(up?'':', '+RANK[c.it[k].t][0]+(hg?', hạng '+hg:'')),1)}
   if(cards.length<6)cards.push({c:c.name,who:c,l:up?1:c.it[k].t,k,q:{...c.it[k]},up,from,t:0});
 }
-// ===== Cơ duyên từ bình luận: mốc 20, 40, 60, 80, 100, sau đó cứ 100 bình luận một lần =====
+// ===== Cơ duyên từ bình luận: 20, 40, 60, 80 tiểu, 100 trung, sau đó cứ 50 bình luận một lần ngẫu nhiên theo tỉ lệ dưới đây =====
 // [tên, tỉ lệ %, tăng mấy tiểu cảnh giới (4 = trọn 1 đại cảnh giới), màu, các tình huống]
 const LUCK=[
- ['Tiểu cơ duyên',55,1,'#8df08a',['Nhặt Được Linh Thảo','Uống Linh Tuyền','Linh Thú Dẫn Đường','Tìm Thấy Linh Thạch']],
- ['Trung cơ duyên',28,2,'#7fd6ff',['Cao Nhân Chỉ Điểm','Nhặt Được Bí Tịch','Ăn Nhầm Linh Quả']],
- ['Đại cơ duyên',13,3,'#d9a0ff',['Lạc Vào Cổ Động Phủ','Nhận Truyền Thừa','Tắm Trong Tiên Trì']],
- ['Cơ duyên hiếm nhất',4,4,'#ffd34d',['Ngộ Đạo']]];
-const due=n=>n<=100?n>0&&n%20===0:n%100===0,nextLuck=n=>n<100?20-n%20:100-n%100;
+ ['Tiểu cơ duyên',80,1,'#8df08a',['Nhặt Được Linh Thảo','Uống Linh Tuyền','Linh Thú Dẫn Đường','Tìm Thấy Linh Thạch']],
+ ['Trung cơ duyên',18,2,'#7fd6ff',['Cao Nhân Chỉ Điểm','Nhặt Được Bí Tịch','Ăn Nhầm Linh Quả']],
+ ['Đại cơ duyên',2,3,'#d9a0ff',['Lạc Vào Cổ Động Phủ','Nhận Truyền Thừa','Tắm Trong Tiên Trì']],
+ ['Cơ duyên hiếm nhất',0,4,'#ffd34d',['Ngộ Đạo']]];
+const due=n=>n<=100?n>0&&n%20===0:n%50===0,nextLuck=n=>n<100?20-n%20:50-n%50;
+const cmLuck=n=>{if(n<100)return 0;if(n===100)return 1;let z=random()*100,i=0;while(i<2&&(z-=LUCK[i][1])>=0)i++;return i};
 // Quà cũng cho cơ duyên: từ 10 xu tiểu, từ 30 xu trung, từ 100 xu đại. Quà lẻ dưới 10 xu được cộng dồn
 const GIFTLUCK=[[100,2],[30,1],[10,0]];
 function giftLuck(c,coins){c.sm+=coins;const q=GIFTLUCK.find(q=>c.sm>=q[0]);if(!q)return;c.sm=0;c.lq.push(q[1]);luck(c)}
 function luck(c){
-  if(c.up||!(c.luck||c.lq.length))return;let i=0;
-  if(c.lq.length)i=c.lq.shift();else{c.luck--;let z=random()*100;while(i<3&&(z-=LUCK[i][1])>=0)i++}const L=LUCK[i];
+  if(c.up||!c.lq.length)return;const i=c.lq.shift(),L=LUCK[i];
   const nx=REALM[min(TOP,c.lv+1)].need,add=L[2]/4;
   if(c.kiep)c.bank+=Math.round(add*nx); // đang độ kiếp: phần thưởng nhận sau khi vượt kiếp
   else{const pos=c.xp/REALM[c.lv].need+add+1e-9;if(pos<1)c.xp=Math.round(pos*REALM[c.lv].need);else if(c.lv===TOP){c.xp=REALM[TOP].need;c.asc+=100*L[2]}
@@ -199,7 +199,7 @@ const RUNNERS=9; // số nhân vật tí hon chạy phía dưới, ưu tiên ng�
 let view=0,wait=0,fade=0;
 let all=new Map(),slot=Array(PER*4).fill(null),noteK=0,pick=null,demo=true,fx=[],note='',noteT=0,storm=0,flash=0,nextDemo=1.5,time=0,dirty=0,music=false;
 
-function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,luck:0,sm:0,lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
+function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,sm:0,lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
 // ===== Nhân vật máy: ngồi kín phàm giới lúc phòng còn vắng, có chữ NPC để người xem biết. Người thật vào thì đá bay từng nhân vật =====
 const NPC=['Hổ Tinh','Thỏ Tinh','Khôi Lỗi','Mộc Nhân','Hồ Ly','Rùa Thần','Hạc Tiên','Gấu Mập','Cáo Trắng','Ếch Thần','Sóc Tinh','Chuột Đồng','Mèo Đen','Vịt Trời'];
 let kicks=[],npcT=1;
@@ -296,7 +296,7 @@ function comment(name,text='',o){
     cards=cards.filter(x=>!x.me);if(cards.length<6)cards.push({c:c.name,me:c,t:0});return}
   if(!fresh&&/^chieu\b/.test(plain(text)))cast(c);
   if(fresh){welcome(clean(c.name));sparks(c,16,'#fff2c4');if(!quiet())float(c,'Nhập môn!');rank();return}
-  c.cm++;if(due(c.cm))c.luck++;
+  c.cm++;if(due(c.cm))c.lq.push(cmLuck(c.cm));
   const t=plain(text);
   if(/\bdan\b/.test(t)){const r=random();if(r<.15){float(c,'Nổ lò đan!','#ff9d7a');sparks(c,20,'#ff7a45')}else gain(c,r>.85?30:r>.5?15:10)}
   else{if(/\bkiem\b/.test(t))c.sword=3;gain(c,10)}
@@ -372,7 +372,7 @@ $('f').onsubmit=e=>{e.preventDefault();const n=$('who').value.trim();if(!n){if(p
 $('all').onclick=()=>{for(const l of[slot,...runs])for(const c of l)if(c&&!c.npc)gain(c,10);rank()};
 $('gift').onclick=()=>{$('gn').value=$('who').value.trim()||pick?.name||'';$('gm').textContent='';$('gd').showModal()};$('gx').onclick=()=>$('gd').close();
 $('coins').replaceChildren(...[1,10,30,100,1000,2800].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v+' xu';b.onclick=()=>{const n=$('gn').value.trim();if(!n){$('gm').textContent='Nhập tên người tặng.';return}const k=pick&&pick.name===n?pick.key:n.toLowerCase();if(!all.has(k))comment(n,'');gift(n,k,v);$('who').value='';$('gd').close()};return b}));
-const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Bình luận <b>20, 40, 60, 80, 100</b> lần gặp cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
+const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Bình luận <b>20, 40, 60, 80, 100</b> lần gặp cơ duyên','Sau 100 lần, cứ <b>50</b> bình luận gặp một cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
 // nhắc theo dõi bằng giọng: lần đầu sau 1 phút, sau đó 3 phút một lần, chờ lúc ít câu đang đợi (tối đa thêm 1 phút)
 const FOLLOW=['Mọi người nhớ bấm phô lâu, để ngày mai vào tu luyện tiếp nhé','Tu vi của mọi người đã được lưu lại. Bấm phô lâu, để ngày mai chơi tiếp nhé','Ai chưa phô lâu thì bấm phô lâu, ngày mai chúng ta cùng độ kiếp tiếp nhé'];let folI=0,folT=60;
 function followTick(dt){if(vm==='tat'||!ready||(folT-=dt)>0)return;if((vq.length||hello.length)&&folT>-60)return;folT=180;speak(FOLLOW[folI++%FOLLOW.length],1)}
