@@ -175,9 +175,12 @@ const LUCK=[
  ['Đại cơ duyên',13,3,'#d9a0ff',['Lạc Vào Cổ Động Phủ','Nhận Truyền Thừa','Tắm Trong Tiên Trì']],
  ['Cơ duyên hiếm nhất',4,4,'#ffd34d',['Ngộ Đạo']]];
 const due=n=>n<=100?n>0&&n%20===0:n%100===0,nextLuck=n=>n<100?20-n%20:100-n%100;
+// Quà cũng cho cơ duyên: từ 10 xu tiểu, từ 30 xu trung, từ 100 xu đại. Quà lẻ dưới 10 xu được cộng dồn
+const GIFTLUCK=[[100,2],[30,1],[10,0]];
+function giftLuck(c,coins){c.sm+=coins;const q=GIFTLUCK.find(q=>c.sm>=q[0]);if(!q)return;c.sm=0;c.lq.push(q[1]);luck(c)}
 function luck(c){
-  if(c.up||!c.luck)return;c.luck--;
-  let z=random()*100,i=0;while(i<3&&(z-=LUCK[i][1])>=0)i++;const L=LUCK[i];
+  if(c.up||!(c.luck||c.lq.length))return;let i=0;
+  if(c.lq.length)i=c.lq.shift();else{c.luck--;let z=random()*100;while(i<3&&(z-=LUCK[i][1])>=0)i++}const L=LUCK[i];
   const nx=REALM[min(TOP,c.lv+1)].need,add=L[2]/4;
   if(c.kiep)c.bank+=Math.round(add*nx); // đang độ kiếp: phần thưởng nhận sau khi vượt kiếp
   else{const pos=c.xp/REALM[c.lv].need+add+1e-9;if(pos<1)c.xp=Math.round(pos*REALM[c.lv].need);else if(c.lv===TOP){c.xp=REALM[TOP].need;c.asc+=100*L[2]}
@@ -196,7 +199,7 @@ const RUNNERS=9; // số nhân vật tí hon chạy phía dưới, ưu tiên ng�
 let view=0,wait=0,fade=0;
 let all=new Map(),slot=Array(PER*4).fill(null),noteK=0,pick=null,demo=true,fx=[],note='',noteT=0,storm=0,flash=0,nextDemo=1.5,time=0,dirty=0,music=false;
 
-function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,luck:0,kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
+function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,luck:0,sm:0,lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
 // ===== Nhân vật máy: ngồi kín phàm giới lúc phòng còn vắng, có chữ NPC để người xem biết. Người thật vào thì đá bay từng nhân vật =====
 const NPC=['Hổ Tinh','Thỏ Tinh','Khôi Lỗi','Mộc Nhân','Hồ Ly','Rùa Thần','Hạc Tiên','Gấu Mập','Cáo Trắng','Ếch Thần','Sóc Tinh','Chuột Đồng','Mèo Đen','Vịt Trời'];
 let kicks=[],npcT=1;
@@ -254,7 +257,7 @@ const at=c=>home(c)===view&&(slot.includes(c)||runs[view].includes(c))?spot(c):n
 function setView(k){if(k!==view){view=k;fx=[];fade=1}tabs()}
 function tabs(){const n=[0,0,0,0];for(const c of all.values())if(!c.npc)n[c.up?tier(c)-1:tier(c)]++;
   WORLD.forEach((w,k)=>{const b=$('m'+k);b.textContent=(k+1)+'. '+w+' ('+n[k]+')';b.setAttribute('aria-pressed',k===view)});}
-function arrive(c){c.up=0;c.pos=null;c.run=null;c.seat=99;seats();c.xp+=c.bank;c.bank=0;settle(c);c.pop=0;sparks(c,50,REALM[c.lv].a);say(c.name+' đã tới '+WORLD[tier(c)]+'!',3);luck(c);rank()}
+function arrive(c){c.up=0;c.pos=null;c.run=null;c.seat=99;seats();c.xp+=c.bank;c.bank=0;settle(c);luck(c);c.pop=0;sparks(c,50,REALM[c.lv].a);say(c.name+' đã tới '+WORLD[tier(c)]+'!',3);luck(c);rank()}
 const float=(c,t,k='#ffd566')=>{const p=at(c);if(p)fx.push({k:'t',x:p.x+p.s*.3,y:p.y-p.s*.72,t:0,d:1.3,s:t,c:k})};
 const sparks=(c,n,k)=>{const p=at(c);if(p&&!calm&&fx.length<350)for(let i=0;i<n;i++){const a=random()*TAU,v=40+random()*110;fx.push({k:'p',x:p.x,y:p.y-p.s*.5,vx:cos(a)*v,vy:sin(a)*v-40,t:0,d:.7+random()*.6,c:k,r:2+random()*3})}};
 const say=(t,d=3,k=1,sys)=>{if(!sys&&quiet())return;note=t;noteT=d;noteK=k};
@@ -300,7 +303,7 @@ function comment(name,text='',o){
   luck(c);rank();
 }
 // coins = số xu của quà
-function gift(name,key,coins=1){const c=all.get(key||(name||'').trim().toLowerCase())||(key?null:pick);if(!c)return;coins=max(1,floor(coins)||1);c.seen=++dirty;touch(c);seats();sparks(c,50,'#ffd566');speak('Cảm ơn '+clean(c.name)+' tặng '+coins+' xu',1);loot(c,coins);gain(c,giftPoint(coins),coins);rank()}
+function gift(name,key,coins=1){const c=all.get(key||(name||'').trim().toLowerCase())||(key?null:pick);if(!c)return;coins=max(1,floor(coins)||1);c.seen=++dirty;touch(c);seats();sparks(c,50,'#ffd566');speak('Cảm ơn '+clean(c.name)+' tặng '+coins+' xu',1);loot(c,coins);gain(c,giftPoint(coins),coins);giftLuck(c,coins);rank()}
 window.tuTien={comment,gift}; // để nối với nguồn đọc bình luận tự động
 // ===== Giọng đọc =====
 // 'game': giọng AI chạy ngay trên máy, không cần mạng sau khi tải. Cần file giong.onnx nằm cạnh index.html
@@ -354,7 +357,7 @@ $('voice').onclick=()=>{const l=viVoice()?['game','may','tat']:['game','tat'];vm
 document.readyState==='loading'?addEventListener('DOMContentLoaded',loadVoice):loadVoice();
 const score=c=>c.lv*1e9+c.asc*1e3+c.xp+c.kiep;
 function rank(){seats();$('top').replaceChildren(...slot.filter(c=>c&&!c.npc).sort((a,b)=>score(b)-score(a)).slice(0,3).map((c,i)=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=(i+1)+'. '+c.name+' ';l.append(b,REALM[c.lv].n+stage(c));return l}));$('top').hidden=!all.size;tabs();save()}
-const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day'];
+const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day','sm'];
 const dump=(n=1e9)=>{let l=[...all.values()].filter(c=>!c.fake&&!c.npc);if(l.length>n)l=l.sort((a,b)=>left(b)-left(a)||score(b)-score(a)||b.seen-a.seen).slice(0,n);
   return l.map(c=>[...FIELD.map(k=>k==='key'&&c.key===c.name.toLowerCase()?0:c[k]),c.it.map(q=>q?[q.t,q.i,q.s]:0)])};
 const undump=a=>Array.isArray(a)?a.map(c=>{if(!Array.isArray(c))return c;const o={};FIELD.forEach((k,i)=>o[k]=c[i]);o.key=o.key||String(o.name).toLowerCase();o.it=(c.at(-1)||[]).map(q=>q?{t:q[0],i:q[1],s:q[2]}:null);return o}):a;
@@ -368,7 +371,7 @@ WORLD.forEach((_,k)=>$('m'+k).onclick=()=>setView(k));
 $('f').onsubmit=e=>{e.preventDefault();const n=$('who').value.trim();if(!n){if(pick)comment(pick.name,$('say').value.trim()||'tu',{key:pick.key});else $('who').focus();$('say').value='';return}comment(n,$('say').value.trim()||'tu');pick=all.get(n.toLowerCase());$('who').value='';$('say').value=''};
 $('all').onclick=()=>{for(const l of[slot,...runs])for(const c of l)if(c&&!c.npc)gain(c,10);rank()};
 $('gift').onclick=()=>{$('gn').value=$('who').value.trim()||pick?.name||'';$('gm').textContent='';$('gd').showModal()};$('gx').onclick=()=>$('gd').close();
-$('coins').replaceChildren(...[1,20,100,400,1000,2800].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v+' xu';b.onclick=()=>{const n=$('gn').value.trim();if(!n){$('gm').textContent='Nhập tên người tặng.';return}const k=pick&&pick.name===n?pick.key:n.toLowerCase();if(!all.has(k))comment(n,'');gift(n,k,v);$('who').value='';$('gd').close()};return b}));
+$('coins').replaceChildren(...[1,10,30,100,1000,2800].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v+' xu';b.onclick=()=>{const n=$('gn').value.trim();if(!n){$('gm').textContent='Nhập tên người tặng.';return}const k=pick&&pick.name===n?pick.key:n.toLowerCase();if(!all.has(k))comment(n,'');gift(n,k,v);$('who').value='';$('gd').close()};return b}));
 const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Bình luận <b>20, 40, 60, 80, 100</b> lần gặp cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
 // nhắc theo dõi bằng giọng: lần đầu sau 1 phút, sau đó 3 phút một lần, chờ lúc ít câu đang đợi (tối đa thêm 1 phút)
 const FOLLOW=['Mọi người nhớ bấm phô lâu, để ngày mai vào tu luyện tiếp nhé','Tu vi của mọi người đã được lưu lại. Bấm phô lâu, để ngày mai chơi tiếp nhé','Ai chưa phô lâu thì bấm phô lâu, ngày mai chúng ta cùng độ kiếp tiếp nhé'];let folI=0,folT=60;
@@ -602,7 +605,7 @@ let last=0;// máy yếu: tự hạ độ nét rồi hạ xuống 30 hình/giây
 let slow=0,fcount=0,ftime=0,low=0;
 function frame(n){requestAnimationFrame(frame);if((low>=2||making)&&n-last<30)return;const gap=n-last,dt=min(.1,gap/1000||0);last=n;step(dt);
   if(gap<400){ftime+=gap;fcount++}if(fcount>=50){const a=ftime/fcount;fcount=ftime=0;slow=a>(low>=2?42:24)?slow+1:0;if(slow>=2&&low<4&&!document.hidden){slow=0;low++;if(low!==2){DMAX=low===1?1.25:low===3?1:.85;resize()}}}}
-function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
+function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),sm:max(0,+c.sm||0),seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
   // món đang có chủ luôn được giữ. Món từng xuất hiện chỉ quay lại khi sang phiên mới (nghỉ quá 3 tiếng)
   for(const c of all.values())for(const k of[0,1,3]){const q=c.it[k];if(!q)continue;const id=k+'-'+q.t+'-'+q.i;if(taken.has(id))c.it[k]=null;else taken.set(id,false)}
   try{const z=JSON.parse(localStorage.getItem('tutien-doc2'));if(z&&Date.now()-z.at<108e5)for(const id of z.k)if(!taken.has(id))taken.set(id,false)}catch{}}
