@@ -178,7 +178,11 @@ const due=n=>n<=100?n>0&&n%20===0:n%50===0,nextLuck=n=>n<100?20-n%20:50-n%50;
 const cmLuck=n=>{if(n<100)return 0;if(n===100)return 1;let z=random()*100,i=0;while(i<2&&(z-=LUCK[i][1])>=0)i++;return i};
 // Quà cũng cho cơ duyên: từ 10 xu tiểu, từ 30 xu trung, từ 100 xu đại. Quà lẻ dưới 10 xu được cộng dồn
 const GIFTLUCK=[[100,2],[30,1],[10,0]];
-function giftLuck(c,coins){c.sm+=coins;const q=GIFTLUCK.find(q=>c.sm>=q[0]);if(!q)return;c.sm=0;c.lq.push(q[1]);luck(c)}
+// Ngộ Đạo: mỗi mốc có NGODAO% cơ hội. Tổng xu đã tặng 100, 200, 500, 1000 rồi cứ thêm 1000; tổng bình luận 500, 1000, 2000 rồi cứ thêm 1000
+const NGODAO=5,XUMOC=[100,200,500,1000],CMMOC=[500,1000,2000];
+const crossed=(l,a,b)=>{const z=l.at(-1);return l.filter(m=>a<m&&b>=m).length+max(0,floor((b-z)/1000))-max(0,floor((a-z)/1000))};
+function ngoDao(c,l,a,b){for(let n=min(200,crossed(l,a,b));n>0;n--)if(random()*100<NGODAO){c.lq.push(3);return}}
+function giftLuck(c,coins){c.sm+=coins;const q=GIFTLUCK.find(q=>c.sm>=q[0]);if(q){c.sm=0;c.lq.push(q[1])}ngoDao(c,XUMOC,c.coins-coins,c.coins);luck(c)}
 function luck(c){
   if(c.up||!c.lq.length)return;const i=c.lq.shift(),L=LUCK[i];
   const nx=REALM[min(TOP,c.lv+1)].need,add=L[2]/4;
@@ -188,6 +192,7 @@ function luck(c){
   const p=at(c);sparks(c,i===3?90:36,L[3]);if(p){fx.push({k:'r',x:p.x,y:p.y-p.s*.45,t:0,d:1,c:L[3],s:p.s*(1+i*.4)});if(i===3)flash=1}
   const n=L[4][floor(random()*L[4].length)];speak('Chúc mừng '+clean(c.name)+(i===3?' ngộ đạo, gặp cơ duyên hiếm nhất':' gặp '+L[0].toLowerCase()+', '+n.toLowerCase()),1);
   if(cards.length<8)cards.push({c:c.name,who:c,l:[0,1,3,4][i],ev:L,n,now:c.kiep?'vượt kiếp xong sẽ nhận':REALM[c.lv].n+stage(c),t:0});
+  luck(c); // còn cơ duyên đang chờ thì nhận tiếp
 }
 function cast(c){const q=item(2,c.it[2]);if(!q){float(c,'Chưa có thần thông','#ffd9c0');return}if(castWait>0||!at(c))return;castWait=2.4;const p=at(c);fx.push({k:'s',x:p.x,y:p.y,s:p.s,t:0,d:2.2,w:q[1],c:q[2],who:c});say(c.name+': '+q[0]+'!',2.2);flash=.5}
 const NAMES=['Tí Nị','Bảo Nè','Mèo Lười','Hà My','Tuấn Trà Đá','Cô Ba','Bún Chả','Linh Lung','Anh Tư','Kẹo Dừa'],SAY=['chiêu','tu','tu','tu','đan','kiếm','cho xin tu với'];
@@ -296,7 +301,7 @@ function comment(name,text='',o){
     cards=cards.filter(x=>!x.me);if(cards.length<6)cards.push({c:c.name,me:c,t:0});return}
   if(!fresh&&/^chieu\b/.test(plain(text)))cast(c);
   if(fresh){welcome(clean(c.name));sparks(c,16,'#fff2c4');if(!quiet())float(c,'Nhập môn!');rank();return}
-  c.cm++;if(due(c.cm))c.lq.push(cmLuck(c.cm));
+  c.cm++;if(due(c.cm))c.lq.push(cmLuck(c.cm));ngoDao(c,CMMOC,c.cm-1,c.cm);
   const t=plain(text);
   if(/\bdan\b/.test(t)){const r=random();if(r<.15){float(c,'Nổ lò đan!','#ff9d7a');sparks(c,20,'#ff7a45')}else gain(c,r>.85?30:r>.5?15:10)}
   else{if(/\bkiem\b/.test(t))c.sword=3;gain(c,10)}
@@ -614,7 +619,7 @@ function start(s){
   const on=s.demo??false;if(on)[['Tí Nị',2],['Cô Ba',1],['Hà My',4],['Mèo Lười',2],['Anh Tư',3],['Bảo Nè',0],['Kẹo Dừa',0],['Linh Lung',7],['Bún Chả',5],['Tuấn Trà Đá',14],['Chú Bảy',9],['Bé Na',1],['Tèo',0],['Lan Anh',0],['Bác Hai',1],['Cu Tí',0],['Mập',0],['Sóc Nâu',0],['Gấu Con',0],['Dì Tám',0],['Bi Bo',0],['Thỏ Trắng',0],['Hạt Mít',0],['Bé Đậu',20],['Ông Sáu',24]].forEach(([n,lv],i)=>all.has(n.toLowerCase())||all.set(n.toLowerCase(),mk(n,{key:n.toLowerCase(),lv,xp:i===3||i===8?REALM[lv].need:lv===4?60:lv===24?300:10*(i%3),fake:true,seen:++dirty,cm:14+i%6,kiep:i===3||i===8?3:0,coins:RANK[i%5][1],it:[0,1,2,3].map(k=>(i+k)%3?pull(k,i%5,null,true):null)})));
   setDemo(on);spawnNpc();rank();ro.observe(cv);requestAnimationFrame(frame);
 }
-window.tuTien._={liveDay:()=>liveDay,taken_:()=>taken,dump,v:()=>({vm,ready,engOK,engBad,vBusy,q:vq.length}),step,all,gain,taken,LOOT,cards:()=>cards,luck};
+window.tuTien._={crossed,XUMOC,CMMOC,liveDay:()=>liveDay,taken_:()=>taken,dump,v:()=>({vm,ready,engOK,engBad,vBusy,q:vq.length}),step,all,gain,taken,LOOT,cards:()=>cards,luck};
 // ===== Tự đọc bình luận và quà qua Euler Stream (dịch vụ ngoài, không phải của TikTok) =====
 let ws=null,want=false,tries=0,timer;const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{return null}};
 $('uid').value=ls('tt-uid')||'';$('key').value=ls('tt-key')||'';$('keep').checked=!!ls('tt-key');
