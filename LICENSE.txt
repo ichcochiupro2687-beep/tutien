@@ -1,0 +1,5 @@
+Giọng đọc: Piper vi_VN-vais1000-medium (int8).
+Dữ liệu: VAIS1000, CC BY 4.0, https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus
+Piper: MIT, https://github.com/rhasspy/piper
+eSpeak NG: GPL-3.0, https://github.com/espeak-ng/espeak-ng
+ONNX Runtime Web: MIT, https://github.com/microsoft/onnxruntime
