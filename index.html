@@ -87,15 +87,15 @@ const REALM=[
  ['Bán Bộ Đạo',15000,'#39406e','#b9c6ff'],['Hợp Đạo',15800,'#2a6b7c','#9af0ff'],['Đạo Chủ',16600,'#7b2f55','#ff9fcb'],['Đạo Tổ',17400,'#8a6a24','#ffdf8c'],['Tế Đạo',18200,'#2b2b33','#e4e4ee'],
  ['Hồng Mông Cảnh',19000,'#5b3aa0','#cbb0ff'],['Hồng Mông Đế',19800,'#a03048','#ffa5b5'],['Hồng Mông Chủ Tể',20600,'#1f7a5e','#9bffd8'],['Vô Thủy',21400,'#d9d4f0','#ffffff'],['Siêu Thoát',22200,'#f2c14a','#fff3b0']
 ].map(([n,q,c,a])=>({n,need:q*10,r:c,a}));
-// Bình luận không giới hạn. Càng lên map cao thì mỗi bình luận càng được nhiều: Linh giới x2, Tiên giới x3, Hồng Mông x4
+// Bình luận không giới hạn. Càng lên map cao thì mỗi bình luận càng được nhiều: Linh giới x1,5, Tiên giới x2, Hồng Mông x3
 // TIM lần thả tim tính bằng một bình luận (chỉ cộng tu vi, không tính vào mốc cơ duyên)
 const TIM=100;
 const WORLD=['Phàm giới','Linh giới','Tiên giới','Hồng Mông'],START=[0,5,8,15],PER=10,TOP=REALM.length-1,tier=c=>c.lv<5?0:c.lv<8?1:c.lv<15?2:3;
 const STAGE=['sơ kỳ','trung kỳ','hậu kỳ','viên mãn'],part=c=>max(0,min(3,floor(c.xp/REALM[c.lv].need*4))),stage=c=>' '+(c.kiep?'độ kiếp':STAGE[part(c)]);
 // Độ kiếp: muốn vào Nguyên Anh phải đỡ 5 tia sét, mỗi cảnh giới sau thêm 1 tia
 const needKiep=lv=>lv+1>=3,BOLT=lv=>lv+3;
-// tỉ lệ vượt kiếp: gốc 35%. Thiên phú, thần thông, huyết mạch mỗi món cộng thêm theo phẩm (Phàm → Tiên). Mỗi lần thất bại cộng 10%, tối đa 95%
-const KIEP=[.03,.05,.08,.12,.16],kiepRate=c=>min(.95,.35+[1,2,3].reduce((a,k)=>a+(c.it[k]?KIEP[c.it[k].t]+min(.02,c.it[k].s*.002):0),0)+.1*c.kf+(c.kx||0));
+// tỉ lệ vượt kiếp: gốc 31%. Thiên phú, thần thông, huyết mạch mỗi món cộng thêm theo phẩm (Phàm → Tiên). Mỗi lần thất bại cộng 10%, tối đa 95%
+const KIEP=[.03,.05,.08,.12,.16],kiepRate=c=>min(.95,.31+[1,2,3].reduce((a,k)=>a+(c.it[k]?KIEP[c.it[k].t]+min(.02,c.it[k].s*.002):0),0)+.1*c.kf+(c.kx||0));
 // kiểu dáng nhân vật theo cảnh giới (chỗ ngồi, kiếm bay, vương miện...)
 const LOOK=[1,2,3,4,5,6,7,9,11,11,12,12,12,12,13],look=c=>LOOK[c.lv]||14;
 // ===== Cơ duyên từ quà: [thần thể, thiên phú, thần thông] → 5 phẩm → [tên, kiểu hiệu ứng, màu]. Sửa tên ở đây =====
@@ -148,7 +148,7 @@ const skillKind=n=>/Kiếm|Trảm|Đao|Tiễn|Thiên Môn/.test(n)?'sword':/Phâ
 const LOOT=NAMES_BY.map((g,k)=>g.map(t=>t.split(',').map((n,i)=>{if(k===1)return[n];if(k===3)return[n+' Huyết Mạch'];const w=k?skillKind(n):bodyKind(n);return[n,w,TINT[w][i%TINT[w].length]]})));
 const hang=(k,q)=>k===0&&q&&q.t===4?q.i+1:0; // hạng của thể chất Tiên phẩm, 1 cao nhất
 const item=(k,q)=>q&&LOOT[k][q.t]&&LOOT[k][q.t][q.i];
-const boost=c=>1+[0,1,3].reduce((a,k)=>a+(c.it[k]?.12*(c.it[k].t+1)+.03*c.it[k].s+(hang(k,c.it[k])?(10-hang(k,c.it[k]))*.08:0):0),0)*(1+tier(c)); // thần thể, thiên phú và huyết mạch làm tu nhanh hơn
+const boost=c=>1+[0,1,3].reduce((a,k)=>a+(c.it[k]?.12*(c.it[k].t+1)+.03*c.it[k].s+(hang(k,c.it[k])?(10-hang(k,c.it[k]))*.08:0):0),0)*[1,1.5,2,3][tier(c)]; // thần thể, thiên phú và huyết mạch làm tu nhanh hơn
 let cards=[],castWait=0;
 // Thần thể, thiên phú, huyết mạch là độc nhất: đã có người nhận thì không ra lại trong phiên. Thần thông thì nhiều người có được
 let taken=new Map(); // 'loại-phẩm-số' → true nếu là khách thử
@@ -170,18 +170,18 @@ function loot(c,coins){
   {const d=item(k,c.it[k])[0],hg=hang(k,c.it[k]);speak('Chúc mừng '+clean(c.name)+' gặp đại đại cơ duyên, '+(up?'cường hóa ':from?'tiến hóa lên ':'nhận được ')+d+(up?'':', '+RANK[c.it[k].t][0]+(hg?', hạng '+hg:'')),1)}
   if(cards.length<6)cards.push({c:c.name,who:c,l:up?1:c.it[k].t,k,q:{...c.it[k]},up,from,t:0});
 }
-// ===== Cơ duyên từ bình luận: 20, 40, 60, 80 tiểu, 100 trung, sau đó cứ 50 bình luận một lần ngẫu nhiên theo tỉ lệ dưới đây =====
+// ===== Cơ duyên từ bình luận: tính theo số bình luận TRONG NGÀY, sang ngày live mới (5 giờ sáng) đếm lại =====
+// Các mốc ở CMDAY, sau mốc cuối thì cứ 1000 bình luận một lần. Mốc 20, 100, 200, 400 cho tiểu, mốc 700 cho trung, từ 1000 trở đi ngẫu nhiên theo tỉ lệ dưới đây
 // [tên, tỉ lệ %, tăng mấy tiểu cảnh giới, màu, các tình huống]
 const LUCK=[
  ['Tiểu cơ duyên',80,.5,'#8df08a',['Nhặt Được Linh Thảo','Uống Linh Tuyền','Linh Thú Dẫn Đường','Tìm Thấy Linh Thạch']],
  ['Trung cơ duyên',18,1,'#7fd6ff',['Cao Nhân Chỉ Điểm','Nhặt Được Bí Tịch','Ăn Nhầm Linh Quả']],
  ['Đại cơ duyên',2,2,'#d9a0ff',['Lạc Vào Cổ Động Phủ','Nhận Truyền Thừa','Tắm Trong Tiên Trì']],
  ['Cơ duyên hiếm nhất',0,3,'#ffd34d',['Ngộ Đạo']]];
-const due=n=>n<=100?n>0&&n%20===0:n%50===0,nextLuck=n=>n<100?20-n%20:50-n%50;
-const cmLuck=n=>{if(n<100)return 0;if(n===100)return 1;let z=random()*100,i=0;while(i<2&&(z-=LUCK[i][1])>=0)i++;return i};
+const CMDAY=[20,100,200,400,700,1000,1500,2000],CMLAST=CMDAY.at(-1);
+const due=n=>CMDAY.includes(n)||n>CMLAST&&(n-CMLAST)%1000===0,nextLuck=n=>(CMDAY.find(m=>m>n)??CMLAST+1000*(floor((n-CMLAST)/1000)+1))-n;
+const cmLuck=n=>{if(n<700)return 0;if(n===700)return 1;let z=random()*100,i=0;while(i<2&&(z-=LUCK[i][1])>=0)i++;return i};
 // Quà cũng cho cơ duyên: từ 10 xu tiểu, từ 30 xu trung, từ 100 xu đại. Quà lẻ dưới 10 xu được cộng dồn
-// Cơ duyên từ bình luận cộng nhiều nhất chừng này tu vi (nhân theo map), để gõ liên tục không vượt cấp quá nhanh. Cơ duyên từ quà và Ngộ Đạo không giới hạn
-const CMCAP=[500,1000,2000,1e9];
 const GIFTLUCK=[[100,2],[30,1],[10,0]];
 // Ngộ Đạo: mỗi mốc có NGODAO% cơ hội. Tổng xu đã tặng 100, 200, 500, 1000 rồi cứ thêm 1000; tổng bình luận 500, 1000, 2000 rồi cứ thêm 1000
 const NGODAO=5,XUMOC=[100,200,500,1000],CMMOC=[500,1000,2000];
@@ -193,10 +193,10 @@ function luck(c){
   // quy ra điểm theo cảnh giới đang đứng, quà lớn (m lần) thì tính nối tiếp qua các cảnh giới sau
   let v=c.kiep?min(TOP,c.lv+1):c.lv,at0=c.kiep?0:min(1,c.xp/REALM[v].need),left4=L[2]*m/4,add=0;
   while(left4>1e-9){const u=v===TOP?left4:min(left4,1-at0);add+=u*REALM[v].need;left4-=u;at0=0;if(v<TOP)v++}
-  if(q[2])add=min(add,CMCAP[i]*(1+tier(c)));const cut=q[2]&&add===CMCAP[i]*(1+tier(c));add=Math.round(add);if(c.kiep)c.bank+=add;else{c.xp+=add;settle(c)} // đang độ kiếp: phần thưởng nhận sau khi vượt kiếp
+  add=Math.round(add);if(c.kiep)c.bank+=add;else{c.xp+=add;settle(c)} // đang độ kiếp: phần thưởng nhận sau khi vượt kiếp
   const p=at(c);sparks(c,i===3?90:36,L[3]);if(p){fx.push({k:'r',x:p.x,y:p.y-p.s*.45,t:0,d:1,c:L[3],s:p.s*(1+i*.4)});if(i===3)flash=1}
   const n=L[4][floor(random()*L[4].length)];speak('Chúc mừng '+clean(c.name)+(i===3?' ngộ đạo, gặp cơ duyên hiếm nhất':' gặp '+L[0].toLowerCase()+(m>1?' nhân '+m:'')+', '+n.toLowerCase()),1);
-  if(cards.length<8)cards.push({c:c.name,who:c,l:[0,1,3,4][i],ev:L,m,n,cut:cut&&add,now:c.kiep?'vượt kiếp xong sẽ nhận':REALM[c.lv].n+stage(c),t:0});
+  if(cards.length<8)cards.push({c:c.name,who:c,l:[0,1,3,4][i],ev:L,m,n,now:c.kiep?'vượt kiếp xong sẽ nhận':REALM[c.lv].n+stage(c),t:0});
   luck(c); // còn cơ duyên đang chờ thì nhận tiếp
 }
 function cast(c){const q=item(2,c.it[2]);if(!q){float(c,'Chưa có thần thông','#ffd9c0');return}if(castWait>0||!at(c))return;castWait=2.4;const p=at(c);fx.push({k:'s',x:p.x,y:p.y,s:p.s,t:0,d:2.2,w:q[1],c:q[2],who:c});say(c.name+': '+q[0]+'!',2.2);flash=.5}
@@ -209,7 +209,7 @@ const RUNNERS=9; // số nhân vật tí hon chạy phía dưới, ưu tiên ng�
 let view=0,wait=0,fade=0;
 let all=new Map(),slot=Array(PER*4).fill(null),noteK=0,pick=null,demo=true,fx=[],note='',noteT=0,storm=0,flash=0,nextDemo=1.5,time=0,dirty=0,music=false;
 
-function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,sm:0,hl:0,j:Date.now(),ho:0,tim:0,tt:0,lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
+function mk(name,o={}){const h=hash(name.toLowerCase());return{name,h,girl:(h>>>7)%2===1,hair:(h>>>3)%3,lv:0,xp:0,asc:0,seen:0,say:'',sayT:0,pop:0,sword:0,up:0,coins:0,pool:0,fail:0,cm:1,day:liveDay.n,sm:0,hl:0,j:Date.now(),ho:0,tim:0,tt:0,cd:0,cday:0,lq:[],kiep:0,bank:0,kf:0,it:[null,null,null,null],...o}}
 // ===== Nhân vật máy: ngồi kín phàm giới lúc phòng còn vắng, có chữ NPC để người xem biết. Người thật vào thì đá bay từng nhân vật =====
 const NPC=['Hổ Tinh','Thỏ Tinh','Khôi Lỗi','Mộc Nhân','Hồ Ly','Rùa Thần','Hạc Tiên','Gấu Mập','Cáo Trắng','Ếch Thần','Sóc Tinh','Chuột Đồng','Mèo Đen','Vịt Trời'];
 let kicks=[],npcT=1;
@@ -308,11 +308,11 @@ function comment(name,text='',o){
   const key=o?.key||name.toLowerCase();let c=all.get(key);const fresh=!c;
   if(fresh){c=mk(name,{...o,key});c.seen=dirty+1;touch(c);kickNpc(c);all.set(key,c);makeRoom()}
   c.seen=++dirty;touch(c);seats();c.say=text;c.sayT=2.6;
-  if(!fresh&&/^xem\b/.test(plain(text))){if(quiet()){const has=c.it.map((z,k)=>z?KIND[k].toLowerCase()+' '+item(k,z)[0].replace(' Huyết Mạch',''):'').filter(Boolean);speak(clean(c.name)+', '+REALM[c.lv].n+stage(c)+(has.length?', có '+has.join(', '):'')+(c.lv>=2&&c.lv<TOP?', tỉ lệ vượt kiếp '+Math.round(kiepRate(c)*100)+' phần trăm':'')+', còn '+nextLuck(c.cm)+' bình luận tới cơ duyên');return}
+  if(!fresh&&/^xem\b/.test(plain(text))){if(quiet()){const has=c.it.map((z,k)=>z?KIND[k].toLowerCase()+' '+item(k,z)[0].replace(' Huyết Mạch',''):'').filter(Boolean);speak(clean(c.name)+', '+REALM[c.lv].n+stage(c)+(has.length?', có '+has.join(', '):'')+(c.lv>=2&&c.lv<TOP?', tỉ lệ vượt kiếp '+Math.round(kiepRate(c)*100)+' phần trăm':'')+', còn '+nextLuck(c.cday===liveDay.n?c.cd:0)+' bình luận tới cơ duyên');return}
     cards=cards.filter(x=>!x.me);if(cards.length<6)cards.push({c:c.name,me:c,t:0});return}
   if(!fresh&&/^chieu\b/.test(plain(text)))cast(c);
   if(fresh){welcome(clean(c.name));sparks(c,16,'#fff2c4');if(!quiet())float(c,'Nhập môn!');rank();return}
-  c.cm++;if(due(c.cm))c.lq.push([cmLuck(c.cm),1,1]);ngoDao(c,CMMOC,c.cm-1,c.cm);
+  c.cm++;if(c.cday!==c.day){c.cday=c.day;c.cd=0}c.cd++;if(due(c.cd))c.lq.push(cmLuck(c.cd));ngoDao(c,CMMOC,c.cm-1,c.cm);
   const t=plain(text);
   if(/\bdan\b/.test(t)){const r=random();if(r<.15){float(c,'Nổ lò đan!','#ff9d7a');sparks(c,20,'#ff7a45')}else gain(c,r>.85?30:r>.5?15:10)}
   else{if(/\bkiem\b/.test(t))c.sword=3;gain(c,10)}
@@ -376,7 +376,7 @@ $('voice').onclick=()=>{const l=viVoice()?['game','may','tat']:['game','tat'];vm
 document.readyState==='loading'?addEventListener('DOMContentLoaded',loadVoice):loadVoice();
 const score=c=>c.lv*1e9+c.asc*1e3+c.xp+c.kiep;
 function rank(){seats();$('top').replaceChildren(...slot.filter(c=>c&&!c.npc).sort((a,b)=>score(b)-score(a)).slice(0,3).map((c,i)=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=(i+1)+'. '+c.name+' ';l.append(b,REALM[c.lv].n+stage(c));return l}));$('top').hidden=!all.size;tabs();save()}
-const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day','sm','hl','tim','tt','j','ho'];
+const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day','sm','hl','tim','tt','j','ho','cd','cday'];
 const dump=(n=1e9)=>{let l=[...all.values()].filter(c=>!c.fake&&!c.npc);if(l.length>n)l=l.sort((a,b)=>left(b)-left(a)||score(b)-score(a)||b.seen-a.seen).slice(0,n);
   return l.map(c=>[...FIELD.map(k=>k==='key'&&c.key===c.name.toLowerCase()?0:c[k]),c.it.map(q=>q?[q.t,q.i,q.s]:0)])};
 const undump=a=>Array.isArray(a)?a.map(c=>{if(!Array.isArray(c))return c;const o={};FIELD.forEach((k,i)=>o[k]=c[i]);o.key=o.key||String(o.name).toLowerCase();o.it=(c.at(-1)||[]).map(q=>q?{t:q[0],i:q[1],s:q[2]}:null);return o}):a;
@@ -391,7 +391,7 @@ $('f').onsubmit=e=>{e.preventDefault();const n=$('who').value.trim();if(!n){if(p
 $('all').onclick=()=>{for(const l of[slot,...runs])for(const c of l)if(c&&!c.npc)gain(c,10);rank()};
 $('gift').onclick=()=>{$('gn').value=$('who').value.trim()||pick?.name||'';$('gm').textContent='';$('gd').showModal()};$('gx').onclick=()=>$('gd').close();
 $('coins').replaceChildren(...[1,10,30,100,1000,2800].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v+' xu';b.onclick=()=>{const n=$('gn').value.trim();if(!n){$('gm').textContent='Nhập tên người tặng.';return}const k=pick&&pick.name===n?pick.key:n.toLowerCase();if(!all.has(k))comment(n,'');gift(n,k,v);$('who').value='';$('gd').close()};return b}));
-const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Tặng quà <b>hộ đạo</b> giúp vượt thiên kiếp','Thả <b>100 tim</b> bằng một bình luận','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Bình luận <b>20, 40, 60, 80, 100</b> lần gặp cơ duyên','Sau 100 lần, cứ <b>50</b> bình luận gặp một cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
+const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Tặng quà <b>hộ đạo</b> giúp vượt thiên kiếp','Thả <b>100 tim</b> bằng một bình luận','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Mỗi ngày bình luận đủ <b>20, 100, 200, 400</b> lần gặp cơ duyên','Gõ tiếp tới <b>700, 1000, 1500, 2000</b> lần gặp thêm cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
 // nhắc theo dõi bằng giọng: lần đầu sau 1 phút, sau đó 3 phút một lần, chờ lúc ít câu đang đợi (tối đa thêm 1 phút)
 const FOLLOW=['Mọi người nhớ bấm phô lâu, để ngày mai vào tu luyện tiếp nhé','Tu vi của mọi người đã được lưu lại. Bấm phô lâu, để ngày mai chơi tiếp nhé','Ai chưa phô lâu thì bấm phô lâu, ngày mai chúng ta cùng độ kiếp tiếp nhé'];let folI=0,folT=60;
 function followTick(dt){if(vm==='tat'||!ready||(folT-=dt)>0)return;if((vq.length||hello.length)&&folT>-60)return;folT=180;speak(FOLLOW[folI++%FOLLOW.length],1)}
@@ -541,8 +541,8 @@ function card(dt){
   if(!q.me){g.fillStyle=col;g.globalAlpha=a*.35;for(let i=0;i<12;i++){const z=i*TAU/12+q.t*.4;g.beginPath();g.moveTo(cx,y+h/2);g.lineTo(cx+cos(z-.1)*W,y+h/2+sin(z-.1)*W);g.lineTo(cx+cos(z+.1)*W,y+h/2+sin(z+.1)*W);g.fill()}g.globalAlpha=a}
   g.fillStyle=col;g.beginPath();g.roundRect(x-3,y-3,w+6,h+6,14);g.fill();g.fillStyle='#17303a';g.beginPath();g.roundRect(x,y,w,h,12);g.fill();
   if(q.me){const c=q.me;T(c.name,24,23,'#ffd566','Alegreya');T(REALM[c.lv].n+stage(c)+', tu nhanh x'+boost(c).toFixed(2).replace('.',','),50,16,'#fff6e2');
-    c.it.forEach((z,k)=>{const d=item(k,z);T(KIND[k]+': '+(d?(k===3?d[0].replace(' Huyết Mạch',''):d[0])+(hang(k,z)?' hạng '+hang(k,z):'')+(z.s?' +'+z.s:''):'chưa có'),78+k*24,17,d?RANK[z.t][2]:'#9fb4b8')});T((c.lv>=2&&c.lv<TOP?'Vượt kiếp '+Math.round(kiepRate(c)*100)+'%. ':'')+'Cơ duyên: còn '+nextLuck(c.cm)+' bình luận',176,15,'#fff6e2')}
-  else if(q.ev){T(q.c+' gặp '+q.ev[0].toLowerCase(),28,18,'#fff6e2');T(q.n,66,q.ev===LUCK[3]?40:28,col,'Alegreya');T('Tăng '+(q.cut?q.cut.toLocaleString('vi')+' tu vi':(q.ev[2]*q.m<1?'nửa':q.ev[2]*q.m)+' tiểu cảnh giới')+': '+q.now,106,17,col)}
+    c.it.forEach((z,k)=>{const d=item(k,z);T(KIND[k]+': '+(d?(k===3?d[0].replace(' Huyết Mạch',''):d[0])+(hang(k,z)?' hạng '+hang(k,z):'')+(z.s?' +'+z.s:''):'chưa có'),78+k*24,17,d?RANK[z.t][2]:'#9fb4b8')});T((c.lv>=2&&c.lv<TOP?'Vượt kiếp '+Math.round(kiepRate(c)*100)+'%. ':'')+'Cơ duyên: còn '+nextLuck(c.cday===liveDay.n?c.cd:0)+' bình luận',176,15,'#fff6e2')}
+  else if(q.ev){T(q.c+' gặp '+q.ev[0].toLowerCase(),28,18,'#fff6e2');T(q.n,66,q.ev===LUCK[3]?40:28,col,'Alegreya');T('Tăng '+(q.ev[2]*q.m<1?'nửa':q.ev[2]*q.m)+' tiểu cảnh giới: '+q.now,106,17,col)}
   else{T(q.up?q.c+' cường hóa '+KIND[q.k].toLowerCase():q.from?q.c+' tiến hóa từ '+q.from:q.c+' kích hoạt '+KIND[q.k].toLowerCase(),28,18,'#fff6e2');T(item(q.k,q.q)[0]+(q.q.s?' +'+q.q.s:''),66,30,col,'Alegreya');const hg=hang(q.k,q.q);T(RANK[q.q.t][0]+(hg?', hạng '+hg:'')+(q.k!==2&&!q.up?', độc nhất phiên này':''),106,18,col)}
   g.restore();
 }
@@ -626,7 +626,7 @@ function frame(n){requestAnimationFrame(frame);if((low>=2||making)&&n-last<30)re
   if(gap<400){ftime+=gap;fcount++}if(fcount>=50){const a=ftime/fcount;fcount=ftime=0;slow=a>(low>=2?42:24)?slow+1:0;if(slow>=2&&low<4&&!document.hidden){slow=0;low++;if(low!==2){DMAX=low===1?1.25:low===3?1:.85;resize()}}}}
 // bản lưu cũ: giữ nguyên cảnh giới và giai đoạn khi mức tu vi thay đổi. O = mức cũ
 function doi(a,O){for(const c of a){const l=min(TOP,max(0,c.lv|0)),n=min(TOP,l+1);c.xp=(+c.xp||0)/O[l]/10*REALM[l].need;c.bank=(+c.bank||0)/O[n]/10*REALM[n].need;c.ho=c.tim=c.tt=0}}
-function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),sm:max(0,+c.sm||0),hl:max(0,+c.hl||0),j:+c.j||0,ho:max(0,+c.ho||0),tim:max(0,+c.tim||0),tt:max(0,+c.tt||0),seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
+function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),sm:max(0,+c.sm||0),hl:max(0,+c.hl||0),j:+c.j||0,ho:max(0,+c.ho||0),tim:max(0,+c.tim||0),tt:max(0,+c.tt||0),cd:max(0,+c.cd||0),cday:+c.cday||0,seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
   // món đang có chủ luôn được giữ. Món từng xuất hiện chỉ quay lại khi sang phiên mới (nghỉ quá 3 tiếng)
   for(const c of all.values())for(const k of[0,1,3]){const q=c.it[k];if(!q)continue;const id=k+'-'+q.t+'-'+q.i;if(taken.has(id))c.it[k]=null;else taken.set(id,false)}
   try{const z=JSON.parse(localStorage.getItem('tutien-doc2'));if(z&&Date.now()-z.at<108e5)for(const id of z.k)if(!taken.has(id))taken.set(id,false)}catch{}}
