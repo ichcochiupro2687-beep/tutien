@@ -33,9 +33,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #top b{color:var(--gold)}
 #top li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sample{position:absolute;right:8px;top:58px;margin:0;font-size:14px;background:#15323ad9;padding:3px 10px;border-radius:8px}
+#full{position:absolute;left:8px;top:8px;background:#15323ad9;color:var(--paper);font-size:15px;transition:opacity .6s}
+@media(min-width:700px){#full{left:auto;right:112px}}
+#full.mo{opacity:.22}
 #fold{position:absolute;right:8px;top:8px;background:#15323ad9;color:var(--paper);font-size:15px}
 </style>
-<main><ol id="top" aria-label="Ba người tu vi cao nhất" style="z-index:1"></ol><canvas id="back" aria-hidden="true"></canvas><canvas id="cv" role="img" aria-label="Các đệ tử mang tên người xem đang ngồi thiền trên núi"></canvas><p id="state" hidden></p><p id="sample">Khách thử</p><button id="fold" type="button">Ẩn bảng</button></main>
+<main><ol id="top" aria-label="Ba người tu vi cao nhất" style="z-index:1"></ol><canvas id="back" aria-hidden="true"></canvas><canvas id="cv" role="img" aria-label="Các đệ tử mang tên người xem đang ngồi thiền trên núi"></canvas><p id="state" hidden></p><p id="sample">Khách thử</p><button id="full" type="button" hidden>Toàn màn hình</button><button id="fold" type="button">Ẩn bảng</button></main>
 <style>
 footer{background:var(--teal);padding:10px 12px 12px}
 footer>*{max-width:760px;margin-inline:auto}
@@ -398,7 +401,14 @@ function followTick(dt){if(vm==='tat'||!ready||(folT-=dt)>0)return;if((vq.length
 const setDemo=on=>{demo=on;$('demo').setAttribute('aria-pressed',on);$('sample').hidden=!on;if(!on){drop(c=>c.fake);for(const[id,f]of taken)if(f)taken.delete(id);spawnNpc()}};
 $('demo').onclick=()=>setDemo(!demo);
 $('reset').onclick=()=>{const b=$('reset');if(b.textContent==='Làm mới'){b.textContent='Xóa hết?';setTimeout(()=>b.textContent='Làm mới',3000)}else{b.textContent='Làm mới';drop(()=>true);taken.clear();spawnNpc();rank()}};
-$('fold').onclick=()=>{const h=$('host');h.hidden=!h.hidden;$('fold').textContent=h.hidden?'Hiện bảng':'Ẩn bảng'};
+const bang=an=>{$('host').hidden=an;$('fold').textContent=an?'Hiện bảng':'Ẩn bảng'};
+$('fold').onclick=()=>bang(!$('host').hidden);
+// Toàn màn hình: mất thanh địa chỉ, bảng nút tự ẩn. Nút thoát mờ đi sau 4 giây. Máy không hỗ trợ (iPhone) thì không hiện nút
+const R0=document.documentElement,dangFull=()=>document.fullscreenElement||document.webkitFullscreenElement;let moT=0;
+$('full').hidden=!((document.fullscreenEnabled||document.webkitFullscreenEnabled)&&(R0.requestFullscreen||R0.webkitRequestFullscreen));
+$('full').onclick=async()=>{try{if(dangFull())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{await(R0.requestFullscreen||R0.webkitRequestFullscreen).call(R0,{navigationUI:'hide'});screen.orientation?.lock?.('portrait')?.catch(()=>{})}}catch{$('full').hidden=true}};
+const doiFull=()=>{const f=!!dangFull();bang(f);$('fold').hidden=f;$('full').textContent=f?'Thu nhỏ':'Toàn màn hình';$('full').classList.remove('mo');clearTimeout(moT);if(f)moT=setTimeout(()=>$('full').classList.add('mo'),4000)};
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,doiFull);
 $('cv').onclick=e=>{const r=$('cv').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,d=1e9;
   for(const c of [...slot,...runs[view]])if(c){const p=at(c);if(!p)continue;const q=Math.hypot(x-p.x,(y-(p.y-p.s*.45))*.8);if(q<max(26,p.s*.6)&&q<d){d=q;b=c}}if(b&&!b.npc){pick=b;comment(b.name,'tu',{key:b.key})}};
 
