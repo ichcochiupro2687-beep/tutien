@@ -477,27 +477,98 @@ function gon(){const w=innerWidth,h=innerHeight,on=matchMedia('(pointer:coarse)'
 gon();addEventListener('resize',gon);
 const cv=$('cv'),g=cv.getContext('2d');let shown=null,DMAX=1.6,W=0,H=0,D=1,U=100,bg,cloud;
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=max(1,w);c.height=max(1,h);return c};
+// ===== Phong cảnh ba map đầu: vẽ một lần thành ảnh nền =====
 function scene(){
-  bg=[];let b;const h=H*.5;
-  cloud=canvas(260,90);{const k=cloud.getContext('2d');k.fillStyle='#fff6e2';for(const[x,y,rx,ry]of[[130,62,120,17],[90,46,46,24],[150,38,52,30],[195,54,40,18]]){k.beginPath();k.ellipse(x,y,rx,ry,0,0,TAU);k.fill()}}
-  const sky=(...c)=>{const q=b.createLinearGradient(0,0,0,h*.7);c.forEach((x,i)=>q.addColorStop(i/(c.length-1),x));b.fillStyle=q;b.fillRect(0,0,W,h)};
-  const disc=(x,y,r,c)=>{b.fillStyle=c;b.beginPath();b.arc(x,y,r,0,TAU);b.fill()};
-  const peak=(x,w,t,B,c,l)=>{const p=()=>{b.beginPath();b.moveTo(x-w,B);b.bezierCurveTo(x-w*.55,B-(B-t)*.35,x-w*.5,t+(B-t)*.2,x-w*.16,t);b.quadraticCurveTo(x,t-h*.03,x+w*.2,t+h*.02);b.bezierCurveTo(x+w*.45,t+(B-t)*.3,x+w*.6,B-(B-t)*.4,x+w,B)};p();b.fillStyle=c;b.fill();b.save();p();b.clip();b.fillStyle=l;b.beginPath();b.moveTo(x+w*.05,t-9);b.quadraticCurveTo(x,t+(B-t)*.4,x+w*.3,B);b.lineTo(x+w,B);b.lineTo(x+w,t-9);b.fill();b.restore()};
-  const ground=(...c)=>c.forEach((x,i)=>{const y=H*[.3,.54,.78][i];b.fillStyle=x;b.beginPath();b.moveTo(0,y+H*.03);b.quadraticCurveTo(W/2,y-H*.03,W,y+H*.03);b.lineTo(W,H);b.lineTo(0,H);b.fill()});
-  const roof=(x,y,w,t,c,d)=>{b.fillStyle=d;b.fillRect(x-w*.34,y-t*.1,w*.68,t);b.fillStyle=c;b.beginPath();b.moveTo(x-w*.62,y);b.quadraticCurveTo(x-w*.25,y-t*.12,x-w*.1,y-t*.62);b.lineTo(x+w*.1,y-t*.62);b.quadraticCurveTo(x+w*.25,y-t*.12,x+w*.62,y);b.fill()};
-  const each=(k,f)=>{bg[k]=canvas(W*D,H*D);b=bg[k].getContext('2d');b.scale(D,D);f()};
-  // Phàm giới: làng dưới chân núi lúc chiều
-  each(0,()=>{sky('#e08e5c','#ffdda0');disc(W*.78,h*.3,h*.13,'#fff0c4');peak(W*.12,W*.26,h*.2,h*.66,'#7d9b8a','#a3b390');peak(W*.52,W*.2,h*.27,h*.66,'#6a8f83','#93aa8b');peak(W*.94,W*.22,h*.24,h*.66,'#58857b','#84a184');
-    ground('#93a75a','#7f9a4e','#66864a');for(const[x,z]of[[.24,1],[.36,.8],[.66,.9]])roof(W*x,h*.56,h*.2*z,h*.12*z,'#8a5a2c','#f2d9a6')});
-  // Linh giới: núi bay và thác nước
-  each(1,()=>{sky('#1f5f73','#59a9a6','#c4ead2');peak(W*.05,W*.2,h*.28,h*.68,'#3b8585','#5da39a');peak(W*.95,W*.24,h*.24,h*.68,'#3b8585','#5da39a');
-    for(const[x,y,w]of[[.27,.32,.13],[.73,.27,.15],[.51,.42,.09]]){const X=W*x,Y=h*y,q=W*w;b.fillStyle='#e9fbf4';b.fillRect(X+q*.28,Y,q*.14,h*.3);b.fillStyle='#5b6f6b';b.beginPath();b.moveTo(X-q,Y);b.bezierCurveTo(X-q*.6,Y+h*.1,X-q*.2,Y+h*.09,X,Y+h*.19);b.bezierCurveTo(X+q*.2,Y+h*.08,X+q*.7,Y+h*.1,X+q,Y);b.fill();b.fillStyle='#3f9a78';b.beginPath();b.ellipse(X,Y,q,h*.035,0,0,TAU);b.fill();b.fillStyle='#2c7a62';b.beginPath();b.ellipse(X-q*.3,Y-h*.05,q*.34,h*.045,0,0,TAU);b.fill()}
-    ground('#63ab9b','#4f9c8e','#3d857b')});
-  // Tiên giới: cung điện trên mây vàng
-  each(2,()=>{sky('#e2902f','#ffc95e','#fff0c0');b.fillStyle='#fff3cf66';for(let i=-4;i<5;i++){b.beginPath();b.moveTo(W/2,h*.55);b.lineTo(W/2+i*W*.17-W*.03,-9);b.lineTo(W/2+i*W*.17+W*.03,-9);b.fill()}
-    for(const[x,z]of[[.2,.7],[.8,.7],[.5,1.15]]){roof(W*x,h*.52,h*.42*z,h*.2*z,'#b3261e','#fff3d6');roof(W*x,h*(.52-.13*z),h*.28*z,h*.15*z,'#cf3b2c','#ffe3a3')}
-    for(let i=0;i<9;i++){const w=W*(.34+.05*(i%3));b.drawImage(cloud,W*(i/8)-w/2,h*(.44+.03*(i%2)),w,w*.34)}ground('#fff4d8','#fbe6b4','#f3d592')});
+  bg=[];let b,z=7;const rnd=()=>(z=z*16807%2147483647)/2147483647,rs=(a,c)=>a+(c-a)*rnd(),gs=()=>(rnd()+rnd()+rnd()-1.5)/1.5;
+  // mây mềm có bóng, dùng cho chỗ ngồi và mây trôi
+  cloud=canvas(390,135);{const k=cloud.getContext('2d');k.scale(1.5,1.5);const ds=[[130,64,112,15],[92,50,42,24],[146,40,48,31],[192,56,38,18],[60,62,32,13],[118,38,30,22]];k.fillStyle='#b9c6e6';for(const[x,y,a,c]of ds){k.beginPath();k.ellipse(x,y+4,a,c,0,0,TAU);k.fill()}k.fillStyle='#fffaf2';for(const[x,y,a,c]of ds){k.beginPath();k.ellipse(x,y,a*.98,c*.94,0,0,TAU);k.fill()}for(const[x,y,a]of[[146,26,34],[92,40,28],[194,48,22]]){k.globalAlpha=.9;k.drawImage(glow('#ffffff'),x-a,y-a*.6,a*2,a*1.2)}k.globalAlpha=1}
+  const mayAm=canvas(390,135);{const k=mayAm.getContext('2d');k.scale(1.5,1.5);const ds=[[130,64,112,15],[92,50,42,24],[146,40,48,31],[192,56,38,18],[60,62,32,13],[118,38,30,22]];for(const[m,o,q]of[['#e59a80',6,1],['#ffd3ae',2.5,.99],['#fff3e2',-1,.94]]){k.fillStyle=m;for(const[x,y,a,c]of ds){k.beginPath();k.ellipse(x,y+o,a*q,c*q,0,0,TAU);k.fill()}}}
+  const G=(x0,y0,x1,y1,...c)=>{const q=b.createLinearGradient(x0,y0,x1,y1);c.forEach((x,i)=>Array.isArray(x)?q.addColorStop(x[1],x[0]):q.addColorStop(i/(c.length-1),x));return q};
+  const nen=(...c)=>{b.fillStyle=G(0,0,0,H,...c);b.fillRect(0,0,W,H)};
+  const sang=(m,x,y,rx,ry,a=1)=>{b.save();b.globalAlpha=a;b.translate(x,y);b.scale(1,ry/rx);b.drawImage(glow(m),-rx,-rx,rx*2,rx*2);b.restore()};
+  const E=(m,x,y,rx,ry=rx,r=0)=>{b.fillStyle=m;b.beginPath();b.ellipse(x,y,rx,ry,r,0,TAU);b.fill()};
+  const suong=(y,a,n=9,m='#ffffff',h=.03)=>{for(let i=0;i<n;i++)sang(m,W*rs(-.05,1.05),H*(y+gs()*.012),W*rs(.2,.42),H*h*rs(.7,1.3),a)};
+  // dãy núi xa: đỉnh sáng, chân tan vào sương
+  const day=(y,cao,m1,m2,f,sd)=>{b.fillStyle=G(0,H*(y-cao),0,H*y,m1,m2);b.beginPath();b.moveTo(0,H*y);for(let x=0;x<=W;x+=3){const u=x/W*f+sd,h=.5+.28*sin(u*2.1)+.16*sin(u*5.3+1)+.07*sin(u*12.7)+.035*sin(u*31);b.lineTo(x,H*(y-cao*max(.05,h)))}b.lineTo(W,H*y);b.fill()};
+  // cột núi đá vôi dựng đứng, có vách sáng tối và cây bám
+  const cot=(x,y,w,h,s,d,xa,cay)=>{const X=W*x,Y=H*y,w1=W*w,h1=H*h,L=[],R=[],n=16;for(let i=0;i<=n;i++){const u=i/n,k=Math.pow(sin(min(1,.05+u*1.2)*Math.PI/2),.36)*(.66+.34*u*u);L.push([X-w1*k*(1+gs()*.09),Y-h1*(1-u)]);R.push([X+w1*k*(1+gs()*.09),Y-h1*(1-u)])}
+    const p=()=>{b.beginPath();b.moveTo(X-w1*.3,Y-h1*.985);b.quadraticCurveTo(X-w1*.05,Y-h1*1.05,X+w1*.3,Y-h1*.975);for(const q of R)b.lineTo(...q);for(const q of L.reverse())b.lineTo(...q);b.closePath()};
+    b.save();p();b.fillStyle=G(X-w1,0,X+w1,0,s,s,d);b.fill();b.clip();for(let i=0;i<26;i++){const u=rs(-1,1),l=rs(.15,.5),t=rs(0,.7);b.globalAlpha=.2;b.strokeStyle=rnd()<.45?'#ffffff':'#0f2a30';b.lineWidth=max(.6,w1*rs(.02,.07));b.beginPath();b.moveTo(X+w1*u*.75,Y-h1*(1-t));b.lineTo(X+w1*u*.85+gs()*w1*.06,Y-h1*(1-t-l));b.stroke()}b.globalAlpha=1;
+    for(let i=0;i<(cay?40:0);i++){const u=i<12?rs(-.03,.05):rnd()*.8,k=i<12?gs()*.6:(rnd()<.5?-1:1)*rs(.35,.95),r=w1*rs(.08,.17);E(cay[i%cay.length],X+w1*k,Y-h1*(1-u),r*1.3,r)}
+    b.fillStyle=G(0,Y-h1*.55,0,Y,xa+'00',xa);b.fillRect(X-w1*1.4,Y-h1*1.1,w1*2.8,h1*1.12);b.restore()};
+  const tan=(x,y,r,ms)=>{for(let i=0;i<9;i++)E(ms[0],x+gs()*r*1.1,y+r*.2+gs()*r*.4,r*rs(.35,.6),r*rs(.28,.42));for(let i=0;i<8;i++)E(ms[1],x+gs()*r,y+gs()*r*.4,r*rs(.28,.45),r*rs(.2,.32));for(let i=0;i<7;i++)E(ms[2],x-r*.15+gs()*r*.8,y-r*.2+gs()*r*.3,r*rs(.14,.26),r*rs(.1,.18))};
+  // cây cổ thụ: thân cong, tán thành từng tầng (thông hoặc đào tùy màu)
+  const cay=(x,y,s,m,ms)=>{const k=W*s;b.save();b.translate(W*x,H*y);b.scale(m*k,k);b.lineCap='round';b.strokeStyle='#4a3024';for(const[a,w]of[[[0,0,-.06,-.3,.12,-.5,.06,-.86],.1],[[.05,-.45,.2,-.55,.34,-.58,.46,-.66],.05],[[.03,-.34,-.14,-.44,-.24,-.46,-.36,-.52],.045],[[.08,-.66,.0,-.78,-.14,-.8,-.22,-.86],.04]]){b.lineWidth=w;b.beginPath();b.moveTo(a[0],a[1]);b.bezierCurveTo(a[2],a[3],a[4],a[5],a[6],a[7]);b.stroke()}
+    for(const[a,c,r]of[[-.38,-.56,.2],[.48,-.7,.24],[-.24,-.9,.2],[.1,-.98,.28],[.3,-.86,.18]])tan(a,c,r,ms);b.restore()};
+  const mai=(x,y,w,m1,m2,vien)=>{const h=w*.24;b.fillStyle=G(0,y-h,0,y+w*.05,m2,m1);b.beginPath();b.moveTo(x-w*.62,y-w*.07);b.bezierCurveTo(x-w*.45,y+w*.02,x-w*.24,y-h*.25,x-w*.13,y-h);b.lineTo(x+w*.13,y-h);b.bezierCurveTo(x+w*.24,y-h*.25,x+w*.45,y+w*.02,x+w*.62,y-w*.07);b.bezierCurveTo(x+w*.5,y+w*.06,x+w*.2,y+w*.045,x,y+w*.045);b.bezierCurveTo(x-w*.2,y+w*.045,x-w*.5,y+w*.06,x-w*.62,y-w*.07);b.fill();b.strokeStyle=vien;b.lineWidth=max(.6,w*.022);b.beginPath();b.moveTo(x-w*.62,y-w*.07);b.bezierCurveTo(x-w*.5,y+w*.06,x-w*.2,y+w*.045,x,y+w*.045);b.bezierCurveTo(x+w*.2,y+w*.045,x+w*.5,y+w*.06,x+w*.62,y-w*.07);b.stroke();b.lineWidth=max(.4,w*.009);b.globalAlpha=.4;for(let i=-4;i<5;i++){b.beginPath();b.moveTo(x+i*w*.028,y-h);b.quadraticCurveTo(x+i*w*.045,y-h*.35,x+i*w*.1,y+w*.03);b.stroke()}b.globalAlpha=1;b.fillStyle=vien;b.fillRect(x-w*.15,y-h-w*.025,w*.3,w*.035)};
+  // lầu các nhiều tầng mái cong
+  const lau=(x,y,w,n,m={})=>{const X=W*x,k=W*w;let Y=H*y,q=k;const t=m.t||'#fff1d2',c=m.c||'#b8342a',a=m.a||'#1f7f78',d=m.d||'#2fa79a',v=m.v||'#ffd873';E('#00000022',X,Y,k*.62,k*.07);b.fillStyle='#e9e2d2';b.fillRect(X-k*.48,Y-k*.06,k*.96,k*.08);Y-=k*.05;
+    for(let i=0;i<n;i++){const h=q*.3;b.fillStyle=G(X-q*.4,0,X+q*.4,0,t,t,shade(t.length===7?t:'#fff1d2',.78));b.fillRect(X-q*.36,Y-h,q*.72,h);b.fillStyle=c;for(let j=-3;j<=3;j+=1)if(j)b.fillRect(X+j*q*.115-q*.014,Y-h,q*.028,h);b.fillRect(X-q*.37,Y-h*.16,q*.74,h*.08);b.fillStyle='#ffe9a0';b.fillRect(X-q*.055,Y-h*.72,q*.11,h*.72);Y-=h;mai(X,Y,q,a,d,v);Y-=q*.2;q*=.72}
+    b.strokeStyle=v;b.lineWidth=max(1,k*.03);b.beginPath();b.moveTo(X,Y+q*.05);b.lineTo(X,Y-k*.12);b.stroke();E(v,X,Y-k*.06,k*.035)};
+  const thac=(x,y,w,h)=>{const X=W*x,Y=H*y;b.fillStyle=G(0,Y,0,Y+H*h,['#ffffff',0],['#d9f6ff',.5],['#ffffff00',1]);b.beginPath();b.moveTo(X-W*w*.5,Y);b.quadraticCurveTo(X-W*w*.4,Y+H*h*.4,X-W*w*.8,Y+H*h);b.lineTo(X+W*w*.8,Y+H*h);b.quadraticCurveTo(X+W*w*.4,Y+H*h*.4,X+W*w*.5,Y);b.fill();b.strokeStyle='#8fd3ea';b.globalAlpha=.5;b.lineWidth=.8;for(let i=0;i<4;i++){const u=rs(-.35,.35);b.beginPath();b.moveTo(X+W*w*u,Y);b.lineTo(X+W*w*u*1.3,Y+H*h*rs(.4,.75));b.stroke()}b.globalAlpha=1;sang('#ffffff',X,Y+H*h,W*w*2.4,H*.016,.8)};
+  // đảo đá bay
+  const dao=(x,y,w,m,trong)=>{const X=W*x,Y=H*y,k=W*w,n=9,P=[];for(let i=0;i<=n;i++){const u=i/n*2-1;P.push([X+k*u,Y+k*(.1+.95*Math.pow(1-abs(u),.8)*rs(.72,1.12))])}b.save();b.beginPath();b.moveTo(X-k,Y);for(const q of P)b.lineTo(...q);b.lineTo(X+k,Y);b.closePath();b.fillStyle=G(X-k,0,X+k,0,m[0],m[1],m[2]);b.fill();b.clip();for(let i=0;i<16;i++){const u=rs(-.9,.9);b.globalAlpha=.25;b.fillStyle=rnd()<.5?'#ffffff':'#10233a';b.beginPath();b.moveTo(X+k*u,Y);b.lineTo(X+k*(u+rs(.06,.16)),Y);b.lineTo(X+k*u*.45,Y+k*rs(.4,1));b.fill()}b.restore();b.globalAlpha=1;
+    E(shade(m[3],.72),X,Y+k*.035,k*1.03,k*.15);E(m[3],X,Y,k*1.03,k*.14);E(shade(m[3],1.3),X-k*.2,Y-k*.03,k*.6,k*.06);trong&&trong(X,Y,k)};
+  const hac=(x,y,s,m=1,c='#ffffff')=>{b.save();b.translate(W*x,H*y);b.scale(m*W*s,W*s);b.fillStyle=c;b.beginPath();b.moveTo(-.5,.05);b.quadraticCurveTo(-.1,-.02,.05,0);b.quadraticCurveTo(-.2,-.5,-.62,-.62);b.quadraticCurveTo(-.05,-.5,.2,-.04);b.quadraticCurveTo(.3,-.42,.62,-.6);b.quadraticCurveTo(.45,-.2,.3,.02);b.quadraticCurveTo(.5,.02,.68,-.1);b.lineTo(.84,-.08);b.quadraticCurveTo(.6,.1,.3,.12);b.quadraticCurveTo(-.1,.2,-.5,.05);b.fill();b.fillStyle='#26303f';b.beginPath();b.moveTo(-.62,-.62);b.lineTo(-.38,-.5);b.lineTo(-.46,-.42);b.fill();b.beginPath();b.moveTo(.62,-.6);b.lineTo(.5,-.36);b.lineTo(.46,-.46);b.fill();E('#d8322f',.68,-.12,.035);b.restore()};
+  const hoasen=(x,y,s,m)=>{const X=W*x,Y=H*y,k=W*s;E('#2f8f78',X+k*.7,Y+k*.25,k*.9,k*.3);E('#3fae8e',X-k*.8,Y+k*.2,k*.75,k*.25);for(const[a,c]of[[-.9,m[1]],[.9,m[1]],[-.5,m[0]],[.5,m[0]],[0,'#ffffff']]){b.save();b.translate(X,Y);b.rotate(a);E(c,0,-k*.36,k*.17,k*.4);b.restore()}E('#ffd873',X,Y-k*.12,k*.12,k*.07)};
+  const lapl=(y0,y1,n,m,a)=>{b.strokeStyle=m;b.lineCap='round';for(let i=0;i<n;i++){const u=rnd(),y=H*(y0+(y1-y0)*u),l=W*rs(.01,.05)*(.5+u),x=rnd()*W;b.globalAlpha=a*rs(.3,1);b.lineWidth=.6+u*1.1;b.beginPath();b.moveTo(x-l,y);b.lineTo(x+l,y);b.stroke()}b.globalAlpha=1};
+  const guong=(y,h,a)=>{const c=bg[bg.length-1];b.save();b.globalAlpha=a;b.translate(0,H*y*2);b.scale(1,-1);b.beginPath();b.rect(0,H*(y-h),W,H*h);b.clip();b.drawImage(c,0,0,W,H);b.restore()};
+  const each=(k,f)=>{bg[k]=canvas(W*D,H*D);b=bg[k].getContext('2d');b.scale(D,D);z=1+k*977+7;f()};
+  // Phàm giới: non nước hữu tình lúc bình minh
+  each(0,()=>{nen(['#5fa3c9',0],['#a9d3dc',.14],['#ffe6bd',.3],['#ffd9a8',.4],['#8fc3c4',1]);sang('#fff3c8',W*.72,H*.15,W*.55,W*.5,.95);E('#fffbe8',W*.72,H*.15,W*.062);
+    day(.4,.2,'#8fb3c6','#d9e2da',5,1);suong(.37,.5);day(.42,.17,'#6f9fb0','#cfe0d6',7,4);suong(.4,.6);
+    const xanh=['#3f7f5a','#5a9a62','#2f6a52'];for(const q of[[.38,.42,.055,.15],[.66,.42,.055,.12],[.52,.425,.07,.19]])cot(...q,'#8fb7b0','#5b8c8f','#d5e5db',xanh);suong(.41,.65,8);
+    for(const q of[[.2,.45,.085,.23],[.84,.45,.095,.25],[.03,.455,.1,.3],[1,.46,.09,.19],[.32,.45,.055,.12]])cot(...q,'#7aa99a','#3f6f72','#cfe2d4',['#2f7148','#4a8f55','#73ad5e']);suong(.445,.7,10);
+    // sông
+    b.fillStyle=G(0,H*.445,0,H*.8,'#cfe9e2','#6fb7bd','#3f8f9f');b.fillRect(0,H*.448,W,H*.4);guong(.449,.2,.32);sang('#fff0c0',W*.7,H*.52,W*.16,H*.1,.7);lapl(.46,.8,150,'#ffffff',.6);suong(.452,.55,9,'#ffffff',.012);
+    // thuyền nan
+    {const X=W*.4,Y=H*.497,k=W*.05;E('#2f6f7a66',X,Y+k*.12,k*1.1,k*.12);b.fillStyle='#5a3a26';b.beginPath();b.moveTo(X-k,Y-k*.1);b.quadraticCurveTo(X,Y+k*.28,X+k,Y-k*.1);b.quadraticCurveTo(X,Y+k*.02,X-k,Y-k*.1);b.fill();b.fillStyle='#c9a263';b.beginPath();b.arc(X,Y,k*.4,Math.PI,0);b.fill()}
+    // bờ cỏ
+    const bo=(p,m1,m2,y0)=>{b.fillStyle=G(0,H*y0,0,H*(y0+.3),m1,m2);b.beginPath();b.moveTo(...p[0].map((v,i)=>v*(i?H:W)));for(let i=1;i<p.length;i++){const[a,c,d,e]=p[i];b.quadraticCurveTo(W*a,H*c,W*d,H*e)}b.lineTo(W,H);b.lineTo(0,H);b.fill()};
+    bo([[0,.545],[.2,.53,.34,.57],[.46,.62,.3,.665],[.16,.72,.44,.745],[.7,.765,1,.7]],'#a9c66a','#5f9150',.54);
+    b.fillStyle=G(0,H*.55,0,H*.72,'#9cc067','#6a9a52');b.beginPath();b.moveTo(W,H*.55);b.quadraticCurveTo(W*.78,H*.55,W*.7,H*.59);b.quadraticCurveTo(W*.62,H*.64,W*.82,H*.675);b.quadraticCurveTo(W*.95,H*.69,W,H*.69);b.fill();
+    bo([[0,.8],[.3,.77,.55,.8],[.8,.83,1,.79]],'#86b35a','#3f7a48',.78);
+    for(let i=0;i<340;i++){const y=rs(.7,1),x=rnd();if(y<.76&&x>.4)continue;b.strokeStyle=['#c9de86','#4f8a4a','#dbe89a'][i%3];b.globalAlpha=.5;b.lineWidth=1;const X=W*x,Y=H*y,l=H*.006*(1+y);b.beginPath();b.moveTo(X,Y);b.lineTo(X+gs()*3,Y-l);b.stroke()}b.globalAlpha=1;for(let i=0;i<70;i++)E(['#fff6d8','#ffb7c4','#ffe07a'][i%3],W*rnd(),H*rs(.78,1),1.1+rnd());
+    lau(.12,.552,.13,2,{a:'#5a4638',d:'#8a6a4c',v:'#e9c88a'});lau(.9,.556,.1,1,{a:'#5a4638',d:'#8a6a4c',v:'#e9c88a'});
+    cay(.02,.66,.24,1,['#1f5a40','#2f7d4f','#6fb25e']);cay(.985,.68,.27,-1,['#1f5a40','#2f7d4f','#6fb25e']);cay(.06,1.0,.2,1,['#23603f','#3a8a50','#86c065']);
+    hac(.3,.11,.05,1);hac(.4,.085,.036,1);hac(.22,.07,.03,1)});
+  // Linh giới: bồng lai, đảo bay trên biển mây dưới trăng lớn
+  each(1,()=>{nen(['#1b2a6b',0],['#3f5cae',.16],['#7f8fd8',.3],['#e5a9d2',.44],['#9fd9d6',.6],['#4aa5a8',1]);for(let i=0;i<170;i++){b.globalAlpha=rs(.3,.95);E('#ffffff',W*rnd(),H*.26*rnd(),rs(.3,1.1))}b.globalAlpha=1;
+    sang('#dfe9ff',W*.5,H*.17,W*.62,W*.62,.85);E('#f7f9ff',W*.5,H*.17,W*.2);b.globalAlpha=.25;for(const[x,y,r]of[[.44,.15,.04],[.55,.2,.055],[.53,.12,.025],[.42,.21,.03]])E('#aebbe6',W*x,H*y,W*r);b.globalAlpha=1;
+    b.globalCompositeOperation='lighter';for(let i=0;i<22;i++){const u=i/21;sang(['#3fe0c0','#7a6bff','#ff7fc8'][i%3],W*u,H*(.1+.05*sin(u*8)),W*.12,H*.1,.16)}b.globalCompositeOperation='source-over';
+    day(.46,.2,'#6f7fc9','#d9b9e2',6,2);suong(.43,.5,9,'#ffe3f4');const la=['#2a9a88','#4fc4a4','#1f7a7c'];for(const q of[[.3,.48,.05,.22],[.7,.485,.055,.25],[.55,.48,.035,.13]])cot(...q,'#8fb4de','#4f6fb0','#e9cdea',la);suong(.465,.7,10,'#ffeef8');for(const q of[[.04,.5,.08,.27],[.97,.5,.085,.3]])cot(...q,'#7fc0c4','#35688f','#d5e6ee',la);suong(.49,.8,11,'#fff4fb');
+    const da=['#a9a2d8','#6f6fb4','#3f4a86','#4fbf96'],dao1=['#d9437f','#ff8fbb','#ffd9e8'];
+    dao(.17,.2,.13,da,()=>{});thac(.2,.206,.022,.17);lau(.13,.198,.12,2,{a:'#23648f',d:'#4fb0d0'});cay(.23,.2,.13,1,dao1);
+    dao(.85,.17,.14,da,()=>{});thac(.8,.176,.022,.2);lau(.88,.168,.13,3,{a:'#6a2f8a',d:'#b06fd8'});cay(.77,.17,.12,-1,dao1);
+    dao(.5,.345,.09,da,()=>{});thac(.53,.35,.016,.12);lau(.485,.343,.08,1,{a:'#23648f',d:'#4fb0d0'});cay(.555,.345,.09,1,dao1);
+    dao(.05,.385,.07,da,()=>{});cay(.05,.385,.13,1,dao1);dao(.96,.4,.07,da,()=>{});cay(.95,.4,.12,-1,dao1);
+    // biển mây rồi tới hồ ngọc
+    for(let i=0;i<16;i++){const w=W*rs(.3,.55),y=H*rs(.5,.56);b.globalAlpha=.85;b.drawImage(cloud,W*(i/15)-w/2,y,w,w*.35)}b.globalAlpha=1;suong(.56,.6,8,'#ffeef8');
+    b.fillStyle=G(0,H*.58,0,H,'#c9f0ea','#5fc0c0','#2a8a98','#1f6f88');b.beginPath();b.moveTo(0,H*.595);b.quadraticCurveTo(W*.5,H*.575,W,H*.595);b.lineTo(W,H);b.lineTo(0,H);b.fill();sang('#ffffff',W*.5,H*.68,W*.22,H*.13,.55);lapl(.6,1,190,'#ffffff',.55);suong(.59,.75,10,'#fff4fb',.018);
+    for(const[x,y,s]of[[.08,.64,.05],[.93,.655,.055],[.5,.63,.035],[.03,.79,.06],[.97,.81,.06],[.36,.72,.04],[.64,.725,.04],[.2,.87,.045],[.8,.885,.045],[.5,.9,.04],[.07,.97,.06],[.92,.975,.06],[.62,.985,.045],[.35,.975,.045]])hoasen(x,y,s,['#ffb7d4','#ff7fae']);
+    cay(-.03,.62,.34,1,dao1);cay(1.03,.64,.36,-1,dao1);hac(.33,.12,.055,1);hac(.66,.09,.045,-1);hac(.6,.3,.035,-1);for(let i=0;i<60;i++){b.globalAlpha=.8;E('#ffc4da',W*rnd(),H*rs(.55,1),rs(1.2,2.4),rs(.7,1.3),rnd()*3)}b.globalAlpha=1});
+  // Tiên giới: cung điện vàng trên biển mây
+  each(2,()=>{nen(['#ff9f4d',0],['#ffc871',.13],['#ffe9b8',.3],['#ffd7c4',.45],['#f7b98a',.62],['#c9707a',1]);sang('#ffffff',W*.5,H*.2,W*.8,W*.8,.95);
+    b.save();b.globalCompositeOperation='lighter';for(let i=0;i<22;i++){const a=i*TAU/22+.1,w=.02+.025*(i%3);b.fillStyle=(()=>{const q=b.createRadialGradient(W*.5,H*.2,W*.05,W*.5,H*.2,W*1.1);q.addColorStop(0,'#fff3c050');q.addColorStop(1,'#ffcf7000');return q})();b.beginPath();b.moveTo(W*.5,H*.2);b.lineTo(W*.5+cos(a-w)*W*1.4,H*.2+sin(a-w)*W*1.4);b.lineTo(W*.5+cos(a+w)*W*1.4,H*.2+sin(a+w)*W*1.4);b.fill()}b.restore();
+    // cầu vồng
+    b.save();b.globalAlpha=.32;b.lineWidth=W*.012;['#ff7a7a','#ffb35c','#fff08a','#8fe39a','#7ac7ff','#b99aff'].forEach((c,i)=>{b.strokeStyle=c;b.beginPath();b.arc(W*.5,H*.42,W*(.6-i*.012),Math.PI,0);b.stroke()});b.restore();
+    day(.46,.15,'#f0b58a','#ffe9cf',6,3);suong(.43,.7,10,'#fff6e4');const V={a:'#d98a1c',d:'#ffd05a',v:'#fff2b8',c:'#c8322a',t:'#fff6e2'},N={a:'#1f8a80',d:'#5fd0bc',v:'#ffe08a',c:'#c8322a',t:'#fff6e2'};
+    const may=(n,y0,y1,w0,w1,a=.95)=>{for(let i=0;i<n;i++){const w=W*rs(w0,w1);b.globalAlpha=a;b.drawImage(mayAm,W*(i/(n-1))-w/2+gs()*W*.05,H*rs(y0,y1),w,w*.35)}b.globalAlpha=1};
+    lau(.2,.35,.17,3,N);lau(.8,.35,.17,3,N);lau(.34,.38,.15,2,V);lau(.66,.38,.15,2,V);may(8,.345,.37,.22,.36);lau(.5,.4,.36,3,V);may(9,.385,.41,.22,.4);
+    const ng=['#fff0d6','#e8c79a','#b98a62','#9ad6b0'],hd=['#d9437f','#ff9fc0','#ffe3ee'];dao(.1,.2,.09,ng,()=>{});lau(.1,.198,.1,2,V);dao(.9,.2,.09,ng,()=>{});lau(.9,.198,.1,2,V);thac(.06,.204,.014,.12);thac(.94,.204,.014,.12);for(const x of[.1,.9]){const w=W*.26;b.drawImage(mayAm,W*x-w/2,H*.225,w,w*.35)}
+    // bậc ngọc dẫn lên điện
+    b.fillStyle=G(0,H*.43,0,H,'#fff6e6','#f3d9b4','#e8b99a');b.beginPath();b.moveTo(W*.42,H*.425);b.lineTo(W*.58,H*.425);b.lineTo(W*.86,H);b.lineTo(W*.14,H);b.fill();for(let i=0;i<26;i++){const u=Math.pow(i/25,1.5),y=H*(.43+.57*u),w=W*(.08+.28*u);b.strokeStyle='#d9b27a';b.globalAlpha=.55;b.lineWidth=.6+u*1.6;b.beginPath();b.moveTo(W*.5-w,y);b.lineTo(W*.5+w,y);b.stroke()}b.globalAlpha=1;for(const m of[-1,1]){b.strokeStyle='#e9b24a';b.lineWidth=2.2;b.beginPath();b.moveTo(W*(.5+m*.08),H*.425);b.lineTo(W*(.5+m*.36),H);b.stroke()}
+    for(let i=0;i<4;i++)for(const m of[-1,1]){const u=[.16,.36,.6,.9][i],y=H*(.43+.57*u),X=W*(.5+m*(.12+.32*u)),w=W*(.012+.02*u),h=H*(.05+.09*u);b.fillStyle=G(X-w,0,X+w,0,'#fffdf4','#f3dcb0','#c99a5a');b.fillRect(X-w,y-h,w*2,h);b.fillStyle='#e9b24a';b.fillRect(X-w*1.4,y-h-w*.6,w*2.8,w*.8);b.fillRect(X-w*1.4,y-w*.5,w*2.8,w*.8);sang('#fff0a0',X,y-h-w*1.6,w*3.4,w*3.4,.9);E('#fff8d0',X,y-h-w*1.6,w*.8)}
+    // biển mây hai bên
+    for(let r=0;r<7;r++){const y=.47+r*.082,w=.34+.05*r;for(const m of[-1,1])for(let i=0;i<3;i++){const q=W*rs(w*.8,w*1.2);b.globalAlpha=.95;b.drawImage(mayAm,W*(.5+m*(.34+.13*i+.012*r))-q/2,H*(y+gs()*.018),q,q*.35)}}b.globalAlpha=1;suong(.5,.5,7,'#fff0dc');suong(.99,.5,10,'#ffe3cf',.03);
+    cay(-.04,.6,.32,1,hd);cay(1.04,.62,.34,-1,hd);hac(.28,.1,.06,1);hac(.38,.075,.042,1);hac(.72,.11,.055,-1);hac(.63,.27,.034,-1)});
 }
+let canhTo=[];
+function dongCanh(dt){ // mây trôi, cánh hoa, bụi vàng
+  for(let i=0;i<3;i++){const w=W*(.3+i*.05),x=((time*(4+i*2)+i*W*.42)%(W+w*2))-w;g.globalAlpha=.4;g.drawImage(cloud,x,H*(.05+i*.11),w,w*.35)}g.globalAlpha=1;if(calm)return;
+  if(!canhTo.length)canhTo=Array.from({length:22},(_,i)=>({x:random(),y:random(),v:.02+random()*.035,o:random()*6,s:1.6+random()*2.2,i}));
+  for(const q of canhTo){if(view===0&&q.i>9)break;if(view===2){q.y-=q.v*dt*.7;if(q.y<0){q.y=1;q.x=random()}}else{q.y+=q.v*dt*1.4;if(q.y>1){q.y=0;q.x=random()}}q.x+=sin(time*.9+q.o)*dt*.02+(view===2?0:dt*.012);if(q.x>1.02)q.x=-.02;
+    const X=q.x*W,Y=q.y*H;if(view===2){g.globalAlpha=.35+.5*abs(sin(time*1.5+q.o));const r=q.s*2.4;g.drawImage(glow('#fff2a8'),X-r,Y-r,r*2,r*2)}else{g.globalAlpha=.9;g.fillStyle=view===1?(q.i%2?'#ffb7d4':'#ffe0ec'):q.i%2?'#ffd98a':'#dff0a8';g.beginPath();g.ellipse(X,Y,q.s*1.5,q.s*.75,time*1.4+q.o,0,TAU);g.fill()}}g.globalAlpha=1}
 // ===== Hồng Mông: vũ trụ mênh mông, mỗi người ngồi trên một dải ngân hà riêng =====
 const NHMAU=[['#fff6da','#ffc46b','#ff7f9e','#7a4bd0'],['#eafcff','#7fd8ff','#5b7bff','#5a35c0'],['#fff0ff','#e79bff','#a45bff','#3f5ce0'],['#fffbe0','#ffe27a','#ff9a4a','#b03a6a'],['#effff5','#86ffd2','#36c6c9','#2a63c9'],['#fff1ec','#ff9f8a','#ff4f7d','#7a2fb0'],['#f4f6ff','#b8c8ff','#7f8cff','#c04fd0'],['#fff8f0','#ffb8d8','#ff72b8','#5a4be0'],['#f3ffe8','#cbf77f','#4fd08a','#1f86b0'],['#fdfdff','#9ff0ff','#6fa0ff','#ff6fae']];
 function veNganHa(n,m,arm,seed,px,dam){ // nhìn thẳng từ trên xuống, lúc dùng thì ép dẹt và xoay
@@ -756,7 +827,7 @@ function tag(c,p){
 function bolt(f){g.strokeStyle='#eaf4ff';g.globalAlpha=1-f.t/f.d;g.lineWidth=5;g.beginPath();let x=f.x+sin(f.seed)*40;const y0=0;g.moveTo(x,y0);for(let i=1;i<8;i++){x=f.x+sin(f.seed+i*2.7)*34*(1-i/8);g.lineTo(x,y0+(f.y-y0)*i/8)}g.lineTo(f.x,f.y);g.stroke();g.globalAlpha=1}
 function draw(dt){
   if(!bg)return;g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);if(shown!==bg[view]){shown=bg[view];const k=$('back');k.width=shown.width;k.height=shown.height;k.getContext('2d').drawImage(shown,0,0)}
-  if(view===3)dongVuTru(dt);else for(let i=0;i<3;i++){const w=W*.3,x=((time*(5+i*2)+i*W*.42)%(W+w*2))-w;g.globalAlpha=.5;g.drawImage(cloud,x,H*(.06+i*.1),w,w*.3)}g.globalAlpha=1;
+  if(view===3)dongVuTru(dt);else dongCanh(dt);
   if(storm){g.fillStyle='#14233f';g.globalAlpha=.55*min(1,storm);g.fillRect(0,0,W,H);g.globalAlpha=1}
   // đài mây cho hạng 1
   if(view!==3)g.drawImage(cloud,W*.5-U*1.05,H*.186-U*.32,U*2.1,U*.72);
