@@ -267,15 +267,19 @@ function makeRoom(){if(all.size<=MAXP)return;const l=[...all.values()].filter(c=
 // Người chạy đi lại tự do trên mặt đất. q.z là độ gần: 0 ở tít chân trời, 1 sát người xem. Càng xa càng nhỏ và càng chậm
 const RS=()=>max(18,min(27,U*.27)),XA=[.545,.575,.55,.58],co=z=>.3+.95*z;
 const runCap=()=>RUNNERS;
-const rai=()=>{const r=random();return .5-.5*Math.cos(Math.PI*r)},dich=q=>{q.tx=rai()*1.16-.08;q.tz=random()<.22?random()*.4:.3+.72*rai();q.v=.07+random()*.06};
+const rai=()=>{const r=random();return .5-.5*Math.cos(Math.PI*r)},dich=q=>{q.tx=rai()*1.16-.08;q.tz=random()<.22?random()*.4:.3+.72*rai();q.v=.07+random()*.06;q.han=6+random()*7};
 const lane=c=>{let q=c.run;if(!q){q=c.run={x:random()<.5?-.08:1.08,z:Math.pow(random(),.75),d:1,a:0};if(!c.pop||c.npc)q.x=random();dich(q)}const y0=XA[home(c)]??.56;return[q.x,y0+(.985-y0)*q.z,RS()/U*co(q.z)]};
 const goal=c=>{if(c.seat>=PER)return lane(c);const q=SPOT[c.seat];return q};
 // nhân vật trượt dần tới chỗ mới khi thứ hạng đổi
 function walk(dt){const e=1-Math.exp(-dt*5);for(let h=0;h<4;h++){const l=runs[h];for(const c of l)lane(c);if(h!==view)continue; // chỉ tính map đang chiếu
-    for(const c of l){if(c.up)continue;const q=c.run,s=co(q.z),kx=84*s/W,kz=max(.1,46/H/.44)*s;let dx=q.tx-q.x,dz=q.tz-q.z;const m=Math.hypot(dx,dz*.6);if(m<.05){dich(q);continue}
-      const v=q.v*s*(calm?.4:1);let vx=dx/m*v,vz=dz/m*v*1.15;
-      for(const d of l){if(d===c||!d.run||d.up)continue;const X=(q.x-d.run.x)/kx,Z=(q.z-d.run.z)/kz,r=X*X+Z*Z;if(r<1){const f=(1-r)*.34*s,n=Math.sqrt(r)||1;vx+=(r?X/n:c.h>d.h?1:-1)*f;vz+=Z/n*f*1.4}}
-      q.x=max(-.12,min(1.12,q.x+vx*dt));q.z=max(0,min(1,q.z+vz*dt));q.a+=((dx>0?1:-1)-q.a)*min(1,dt*4);if(abs(q.a)>.35)q.d=q.a>0?1:-1}}
+    for(const c of l){if(c.up)continue;const q=c.run,s=co(q.z),kx=72*s/W,kz=max(.1,46/H/.44)*s;let dx=q.tx-q.x,dz=q.tz-q.z;const m=Math.hypot(dx,dz*.6);
+      if(m<.05||(q.han-=dt)<0){dich(q);continue}
+      // né nhau: lách sang bên thay vì đẩy thẳng, và luôn đi đủ tốc độ nên không bao giờ đứng kẹt
+      let ax=dx/m,az=dz/m*.6,nx=0,nz=0;if((q.qua=max(0,(q.qua||0)-dt))<=0)for(const d of l){if(d===c||!d.run||d.up)continue;const X=(q.x-d.run.x)/kx,Z=(q.z-d.run.z)/kz,r2=X*X+Z*Z;if(r2<1){const n=Math.sqrt(r2)||.01,f=1-n,u=r2?X/n:c.h>d.h?1:-1,w=r2?Z/n:0,b=ax*-w+az*u>=0?1:-1;nx+=(u*.7-w*b)*f;nz+=(w*.7+u*b)*f}}
+      const e2=Math.hypot(nx,nz),k=e2>.8?.8/e2:1;ax+=nx*k*1.1;az+=nz*k*1.1;const g2=Math.hypot(ax,az)||1,v=q.v*s*(calm?.4:1);
+      q.x=max(-.12,min(1.12,q.x+ax/g2*v*dt));q.z=max(0,min(1,q.z+az/g2*v*1.9*dt));q.a+=((ax>0?1:-1)*min(1,abs(ax/g2)*2)-q.a)*min(1,dt*4);if(abs(q.a)>.35)q.d=q.a>0?1:-1;
+      // 1,5 giây xem lại một lần: gần như chưa đi được thì đổi hướng và đi xuyên qua đám đông một lúc
+      if((q.do=(q.do||0)+dt)>1.5){if(q.ox!=null&&Math.hypot(q.x-q.ox,(q.z-q.oz)*.6)<v*.45){dich(q);q.qua=2.5}q.ox=q.x;q.oz=q.z;q.do=0}}}
   for(const l of [slot,...runs])for(const c of l)if(c){const q=goal(c);if(!c.pos)c.pos=[...q];else if(!c.up)for(let i=0;i<3;i++)c.pos[i]+=(q[i]-c.pos[i])*(c.seat>=PER&&abs(q[i]-c.pos[i])<.06?1:e)}}
 const spot=c=>{const q=c.pos||(c.pos=[...goal(c)]),p={x:q[0]*W,y:q[1]*H,s:q[2]*U};if(c.seat<PER&&!c.up){const o=c.h%63/10,k=calm?.4:1;p.y+=(sin(time*.85+o)*.05+sin(time*.37+o*2)*.025)*p.s*k;p.x+=sin(time*.45+o*1.7)*.045*p.s*k}return p};
 // chỉ trả vị trí khi người đó đang ở bản đồ được chiếu
