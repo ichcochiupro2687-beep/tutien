@@ -26,7 +26,7 @@ header{background:var(--red);padding:calc(8px + env(safe-area-inset-top,0px)) 12
 h1{margin:0;font:800 clamp(28px,8vw,40px)/1.05 Alegreya,Georgia,serif;color:var(--gold)}
 header p{margin:4px 0 0;font-size:clamp(13px,3.9vw,18px);line-height:1.2;white-space:nowrap}
 </style>
-<header><h1>Bình luận để tu tiên</h1><p id="help">Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện</p></header><div id="tabs"><button id="m0" type="button"></button><button id="m1" type="button"></button><button id="m2" type="button"></button><button id="m3" type="button"></button></div>
+<header><h1>Bình luận để tu tiên</h1><p id="help">Gõ <b>1</b> tạo nhân vật <b>nam</b>, gõ <b>2</b> tạo <b>nữ</b></p></header><div id="tabs"><button id="m0" type="button"></button><button id="m1" type="button"></button><button id="m2" type="button"></button><button id="m3" type="button"></button></div>
 <style>
 main{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
@@ -55,7 +55,7 @@ input{padding:0 12px;background:var(--paper);width:100%}
 .row button{padding:0 1px;font-size:13px;line-height:1.05}
 .row [aria-pressed=false]{background:#113b45;color:var(--paper)}
 </style>
-<footer id="host"><form id="f"><input id="who" aria-label="Tên người xem" placeholder="Tên người xem" maxlength="18" autocomplete="off"><input id="say" aria-label="Bình luận" placeholder="tu" maxlength="30" autocomplete="off"><button id="go">Gửi</button></form>
+<footer id="host"><form id="f"><input id="who" aria-label="Tên người xem" placeholder="Tên người xem" maxlength="18" autocomplete="off"><input id="say" aria-label="Bình luận" placeholder="1 nam, 2 nữ" maxlength="30" autocomplete="off"><button id="go">Gửi</button></form>
 <div class="row"><button id="link" type="button" style="background:var(--gold)">Nối live</button><button id="all" type="button">Cả phòng</button><button id="gift" type="button">Tặng quà</button><button id="music" type="button" aria-pressed="false">Nhạc</button><button id="voice" type="button" aria-pressed="true">Giọng game</button><button id="demo" type="button" aria-pressed="true">Khách thử</button><button id="reset" type="button">Làm mới</button></div></footer>
 <style>
 dialog{width:min(480px,94vw);border:0;border-radius:12px;padding:16px;background:var(--paper);color:var(--ink)}
@@ -336,12 +336,28 @@ function comment(name,text='',o){
   else{if(/\bkiem\b/.test(t))c.sword=3;gain(c,10)}
   luck(c);rank();
 }
+// ===== Người thật tự chọn nhân vật: "nam" hoặc 1, "nữ" hoặc 2. Chưa chọn thì chưa có nhân vật =====
+const chon=t=>{const m=String(t).normalize('NFC').toLowerCase().trim().match(/^(?:(?:số|so|cmt|tạo|tao|chọn|chon|nhân vật|nhan vat|giới tính|gioi tinh)\s+)*(nam|1|nữ|nử|nu|2)(?![\p{L}\p{N}])/u);return m?{girl:m[1]!=='nam'&&m[1]!=='1',chu:!/\d/.test(m[1])}:null};
+function vao(name,text,o){const key=o?.key||name.trim().toLowerCase(),c=all.get(key),q=chon(text);
+  if(/^(?:map|ban do)\s*[1-4]$/.test(plain(text)))return comment(name,text,o);
+  if(!c){if(!q)return void moi(name,key);return comment(name,text,{...o,girl:q.girl,gt:1})}
+  if(q&&(!c.gt||q.chu)){const doi=c.girl!==q.girl;c.girl=q.girl;c.gt=1;if(doi){c.pop=0;sparks(c,20,'#fff2c4')}}
+  comment(name,text,o)}
+// ===== Chào người vào phòng và mời tạo nhân vật (mỗi người cách nhau ít nhất 15 phút) =====
+const daChao=new Map(),CACH=9e5;let khach=[];
+function chaoKhach(name,key,cmt){const t=Date.now();if(vm==='tat'||!ready||t-(daChao.get(key)||0)<CACH)return;if(daChao.size>5000)daChao.clear();daChao.set(key,t);khach.push({n:clean(name),key,cmt,t});if(khach.length>8)khach.splice(0,khach.length-6);next()}
+const vaoPhong=(name,key)=>chaoKhach(name,key),moi=(name,key)=>{if(!khach.some(q=>q.key===key)&&daChao.has(key)&&Date.now()-daChao.get(key)>45e3)daChao.delete(key);chaoKhach(name,key,1)}; // đã nghe chào mà gõ sai thì nhắc lại sau 45 giây
+const noi=a=>a.length>1?a.slice(0,-1).join(', ')+' và '+a.at(-1):a[0];
+const CACHTAO='bình luận số 1 để tạo nhân vật nam, số 2 để tạo nhân vật nữ';
+function cauChao(){const t=Date.now();khach=khach.filter(q=>t-q.t<4e4&&(!all.has(q.key)||!q.cmt));if(!khach.length)return null;const cu=all.has(khach[0].key),cmt=khach[0].cmt,g=[];
+  for(let i=0;i<khach.length&&g.length<3;)if(all.has(khach[i].key)===cu&&khach[i].cmt===cmt)g.push(khach.splice(i,1)[0].n);else i++;
+  return cu?'Chào mừng '+noi(g)+' trở lại, gõ tu để tu luyện tiếp':cmt?noi(g)+' ơi, '+CACHTAO+' nhé':'Chào mừng '+noi(g)+' vào phòng. Mời '+CACHTAO}
 // coins = số xu của quà
 function gift(name,key,coins=1){const c=all.get(key||(name||'').trim().toLowerCase())||(key?null:pick);if(!c)return;coins=max(1,floor(coins)||1);c.seen=++dirty;touch(c);seats();sparks(c,50,'#ffd566');speak('Cảm ơn '+clean(c.name)+' tặng '+coins+' xu',1);loot(c,coins);c.hl+=coins;gain(c,giftPoint(coins),coins);giftLuck(c,coins);rank()}
 // thả tim: chỉ người đã có nhân vật mới được tính
 function like(key,n){const c=all.get(key);if(!c||!(n>0))return;n=min(2000,floor(n));c.tt+=n;c.tim+=n;const k=floor(c.tim/TIM);if(!k)return;c.tim-=k*TIM;c.seen=++dirty;touch(c);seats();
   const p=at(c);if(p)fx.push({k:'t',x:p.x-p.s*.35,y:p.y-p.s*.6,t:0,d:1.3,s:'Thả tim',c:'#ff9ab0'});if(c.kiep)for(let i=0;i<k;i++)gain(c,10);else gain(c,10*k);rank()}
-window.tuTien={comment,gift,like}; // để nối với nguồn đọc bình luận tự động
+window.tuTien={comment,gift,like,vao,vaoPhong,chon}; // để nối với nguồn đọc bình luận tự động
 // ===== Giọng đọc =====
 // 'game': giọng AI chạy ngay trên máy, không cần mạng sau khi tải. Cần file giong.onnx nằm cạnh index.html
 //   giọng VAIS1000 (CC BY 4.0, ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus) huấn luyện bởi Piper (MIT, github.com/rhasspy/piper)
@@ -372,6 +388,7 @@ function speak(t,hot){if(vm==='tat'||!ready)return;if(hot){const i=vq.findIndex(
 function welcome(n){if(vm==='tat'||!ready)return;hello.push(n);next()}
 function pickLine(){
   if(hello.length&&(!vq.length||hotRun>=2)){hotRun=0;const a=hello.splice(0,3),k=hello.length;if(k>6)hello.length=0;return'Chào mừng người chơi '+(a.length>1?a.slice(0,-1).join(', ')+' và '+a.at(-1):a[0])+(k>6?', cùng '+k+' người khác,':'')+' nhập môn'}
+  if(khach.length&&(!vq.length||hotRun>=3)){const t=cauChao();if(t){hotRun=0;return t}}
   if(!vq.length)return'';hotRun++;return vq.shift()[0]}
 function next(){
   if(vm==='tat'||!ready)return;const v=vm==='may'&&viVoice();if(v)return sysNext(v);if(!engOK)return;
@@ -387,14 +404,14 @@ function play1(m){
 // giọng của máy: không lên tiếng sau 2,5 giây thì tự đổi sang giọng game
 function sysNext(v){if(vBusy)return;const t=pickLine();if(!t)return;vBusy=true;let on=false,fin=false;const end=()=>{if(fin)return;fin=true;vBusy=false;next()},own=()=>{if(on)return;on=true;syn.cancel();fin=true;vBusy=false;if(engOK){vm='game';vBtn();vq.unshift([t,1])}next()};
   const u=window._u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';u.voice=v;u.rate=1.08;u.onstart=()=>on=true;u.onend=()=>{if(on)end()};u.onerror=()=>on?end():own();setTimeout(own,2500);setTimeout(end,20000);syn.cancel();syn.resume();syn.speak(u)}
-const hush=()=>{vq=[];hello=[];wait1=null;making=false;vid++;if(syn)syn.cancel();try{cur&&cur.stop()}catch{}};
+const hush=()=>{vq=[];hello=[];khach=[];wait1=null;making=false;vid++;if(syn)syn.cancel();try{cur&&cur.stop()}catch{}};
 // trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên
 addEventListener('pointerup',()=>{if(ac&&ac.state!=='running')ac.resume().catch(()=>{});if(ready)return;ready=true;try{sound0();ac.resume();amThanh()}catch{}if(engOK||vm==='may')speak('Xin chào, mời mọi người vào tu tiên',1)},true);
 $('voice').onclick=()=>{const l=viVoice()?['game','may','tat']:['game','tat'];vm=l[(l.indexOf(vm)+1)%l.length];try{localStorage.setItem('giong',vm)}catch{}vBtn();hush();if(vm==='tat')return;if(vm==='game'&&engBad)say('Chưa có giọng đọc. Kiểm tra file giong.onnx',5,1,1);speak('Đã bật '+NAME[vm].toLowerCase(),1)};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',loadVoice):loadVoice();
 const score=c=>c.lv*1e9+c.asc*1e3+c.xp+c.kiep;
 function rank(){seats();$('top').replaceChildren(...slot.filter(c=>c&&!c.npc).sort((a,b)=>score(b)-score(a)).slice(0,3).map((c,i)=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=(i+1)+'. '+c.name+' ';l.append(b,REALM[c.lv].n+stage(c));return l}));$('top').hidden=!all.size;tabs();save()}
-const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day','sm','hl','tim','tt','j','ho','cd','cday'];
+const FIELD=['name','key','lv','xp','asc','seen','coins','pool','fail','cm','kiep','bank','kf','day','sm','hl','tim','tt','j','ho','cd','cday','girl','gt'];
 const dump=(n=1e9)=>{let l=[...all.values()].filter(c=>!c.fake&&!c.npc);if(l.length>n)l=l.sort((a,b)=>left(b)-left(a)||score(b)-score(a)||b.seen-a.seen).slice(0,n);
   return l.map(c=>[...FIELD.map(k=>k==='key'&&c.key===c.name.toLowerCase()?0:c[k]),c.it.map(q=>q?[q.t,q.i,q.s]:0)])};
 const undump=a=>Array.isArray(a)?a.map(c=>{if(!Array.isArray(c))return c;const o={};FIELD.forEach((k,i)=>o[k]=c[i]);o.key=o.key||String(o.name).toLowerCase();o.it=(c.at(-1)||[]).map(q=>q?{t:q[0],i:q[1],s:q[2]}:null);return o}):a;
@@ -405,11 +422,11 @@ addEventListener('pagehide',()=>{if(sv)saveNow()});document.addEventListener('vi
 function drop(f){for(const[k,c]of all)if(f(c)){all.delete(k);if(pick===c)pick=null}if(!all.size||![...all.values()].some(c=>tier(c)>=view))view=0;rank()}
 
 WORLD.forEach((_,k)=>$('m'+k).onclick=()=>setView(k));
-$('f').onsubmit=e=>{e.preventDefault();const n=$('who').value.trim();if(!n){if(pick)comment(pick.name,$('say').value.trim()||'tu',{key:pick.key});else $('who').focus();$('say').value='';return}comment(n,$('say').value.trim()||'tu');pick=all.get(n.toLowerCase());$('who').value='';$('say').value=''};
+$('f').onsubmit=e=>{e.preventDefault();const n=$('who').value.trim();if(!n){if(pick)comment(pick.name,$('say').value.trim()||'tu',{key:pick.key});else $('who').focus();$('say').value='';return}{const t=$('say').value.trim();if(t||all.has(n.toLowerCase()))vao(n,t||'tu');else comment(n,'')}pick=all.get(n.toLowerCase())||pick;$('who').value='';$('say').value=''};
 $('all').onclick=()=>{for(const l of[slot,...runs])for(const c of l)if(c&&!c.npc)gain(c,10);rank()};
 $('gift').onclick=()=>{$('gn').value=$('who').value.trim()||pick?.name||'';$('gm').textContent='';$('gd').showModal()};$('gx').onclick=()=>$('gd').close();
 $('coins').replaceChildren(...[1,10,30,100,1000,2800].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v+' xu';b.onclick=()=>{const n=$('gn').value.trim();if(!n){$('gm').textContent='Nhập tên người tặng.';return}const k=pick&&pick.name===n?pick.key:n.toLowerCase();if(!all.has(k))comment(n,'');gift(n,k,v);$('who').value='';$('gd').close()};return b}));
-const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Tặng quà <b>hộ đạo</b> giúp vượt thiên kiếp','Thả <b>100 tim</b> bằng một bình luận','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Mỗi ngày bình luận đủ <b>20, 100, 200, 400</b> lần gặp cơ duyên','Gõ tiếp tới <b>700, 1000, 1500, 2000</b> lần gặp thêm cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];let helpI=0,helpT=0;
+const HELP=['Gõ <b>tu</b>, <b>đan</b> hoặc <b>kiếm</b> để tu luyện','Tặng xu có cơ hội nhận <b>Đại Đại cơ duyên</b>','<b>Follow</b> để ngày mai vào tu luyện tiếp','Độ kiếp: mỗi bình luận đỡ <b>1 tia sét</b>','Tặng quà <b>hộ đạo</b> giúp vượt thiên kiếp','Thả <b>100 tim</b> bằng một bình luận','Thiên phú, huyết mạch, thần thông giúp vượt kiếp','Tu vi càng cao, nhân vật được giữ <b>càng lâu</b>','Mỗi ngày bình luận đủ <b>20, 100, 200, 400</b> lần gặp cơ duyên','Gõ tiếp tới <b>700, 1000, 1500, 2000</b> lần gặp thêm cơ duyên','<b>Follow</b> để ngày mai vào tu luyện tiếp','Gõ <b>xem</b> để xem mình, <b>chiêu</b> để tung thần thông','Gõ <b>map 1</b> đến <b>map 4</b> để đổi map'];{const T='Gõ <b>1</b> tạo nhân vật <b>nam</b>, gõ <b>2</b> tạo <b>nữ</b>',a=HELP.splice(0);for(const x of a)HELP.push(T,x)}let helpI=0,helpT=0;
 // nhắc theo dõi bằng giọng: lần đầu sau 1 phút, sau đó 3 phút một lần, chờ lúc ít câu đang đợi (tối đa thêm 1 phút)
 const FOLLOW=['Mọi người nhớ bấm phô lâu, để ngày mai vào tu luyện tiếp nhé','Tu vi của mọi người đã được lưu lại. Bấm phô lâu, để ngày mai chơi tiếp nhé','Ai chưa phô lâu thì bấm phô lâu, ngày mai chúng ta cùng độ kiếp tiếp nhé'];let folI=0,folT=60;
 function followTick(dt){if(vm==='tat'||!ready||(folT-=dt)>0)return;if((vq.length||hello.length)&&folT>-60)return;folT=180;speak(FOLLOW[folI++%FOLLOW.length],1)}
@@ -726,7 +743,7 @@ function frame(n){requestAnimationFrame(frame);if((low>=2||making)&&n-last<30)re
   if(gap<400){ftime+=gap;fcount++}if(fcount>=50){const a=ftime/fcount;fcount=ftime=0;slow=a>(low>=2?42:24)?slow+1:0;if(slow>=2&&low<4&&!document.hidden){slow=0;low++;if(low!==2){DMAX=low===1?1.25:low===3?1:.85;resize()}}}}
 // bản lưu cũ: giữ nguyên cảnh giới và giai đoạn khi mức tu vi thay đổi. O = mức cũ
 function doi(a,O){for(const c of a){const l=min(TOP,max(0,c.lv|0)),n=min(TOP,l+1);c.xp=(+c.xp||0)/O[l]/10*REALM[l].need;c.bank=(+c.bank||0)/O[n]/10*REALM[n].need;c.ho=c.tim=c.tt=0}}
-function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),sm:max(0,+c.sm||0),hl:max(0,+c.hl||0),j:+c.j||0,ho:max(0,+c.ho||0),tim:max(0,+c.tim||0),tt:max(0,+c.tt||0),cd:max(0,+c.cd||0),cday:+c.cday||0,seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
+function load(a){a=undump(a);if(Array.isArray(a))for(const c of a)if(c&&typeof c.name==='string')all.set(c.key||c.name.toLowerCase(),mk(c.name,{key:c.key||c.name.toLowerCase(),lv:min(TOP,max(0,c.lv|0)),xp:+c.xp||0,asc:c.asc|0,day:min(liveDay.n,+c.day||liveDay.n),sm:max(0,+c.sm||0),hl:max(0,+c.hl||0),j:+c.j||0,ho:max(0,+c.ho||0),tim:max(0,+c.tim||0),tt:max(0,+c.tt||0),cd:max(0,+c.cd||0),cday:+c.cday||0,...(typeof c.girl==='boolean'?{girl:c.girl,gt:c.gt===1?1:0}:{}),seen:c.seen|0,coins:max(0,+c.coins||0),pool:max(0,+c.pool||0),fail:c.fail|0,cm:max(1,c.cm|0),kiep:max(0,c.kiep|0),bank:max(0,+c.bank||0),kf:max(0,c.kf|0),it:[0,1,2,3].map(k=>{const q=c.it&&c.it[k];return item(k,q)?{t:q.t,i:q.i,s:q.s|0}:null})}));dirty=0;for(const c of all.values())dirty=max(dirty,c.seen);
   // món đang có chủ luôn được giữ. Món từng xuất hiện chỉ quay lại khi sang phiên mới (nghỉ quá 3 tiếng)
   for(const c of all.values())for(const k of[0,1,3]){const q=c.it[k];if(!q)continue;const id=k+'-'+q.t+'-'+q.i;if(taken.has(id))c.it[k]=null;else taken.set(id,false)}
   try{const z=JSON.parse(localStorage.getItem('tutien-doc2'));if(z&&Date.now()-z.at<108e5)for(const id of z.k)if(!taken.has(id))taken.set(id,false)}catch{}}
@@ -744,7 +761,8 @@ const state=(t,h)=>{$('state').textContent=t;$('state').hidden=!t;$('lm').textCo
 const END={4005:'Buổi live đã kết thúc.',4400:'Tên tài khoản chưa đúng.',4401:'Mã khóa hoặc tên tài khoản không đúng.',4403:'Mã khóa này không có quyền nối.',4429:'Đang mở quá nhiều kết nối. Đóng các tab khác rồi thử lại.'};
 function onMsg(m){
   const d=m&&m.data,u=d&&d.user;if(!u)return;const id=u.uniqueId||u.displayId||u.nickname,name=u.nickname||id;if(!id)return;const key='@'+String(id).toLowerCase();
-  if(m.type==='WebcastChatMessage'){const t=String(d.comment??d.content??'').slice(0,30);comment(String(name),t,{key})}
+  if(m.type==='WebcastChatMessage'){const t=String(d.comment??d.content??'').slice(0,30);vao(String(name),t,{key})}
+  else if(m.type==='WebcastMemberMessage'){const a=d.action;if(a==null||a===0||a===1||/^1$|join/i.test(String(a)))vaoPhong(String(name),key)}
   else if(m.type==='WebcastLikeMessage')like(key,+(d.likeCount??d.count)||0);
   else if(m.type==='WebcastGiftMessage'){const q=d.giftDetails||d.gift||{},combo=q.combo||q.type===1||q.giftType===1;if(combo&&!d.repeatEnd)return; // quà bấm liên tục: chỉ tính khi kết thúc chuỗi
     if(!all.has(key))comment(String(name),'',{key});gift(String(name),key,max(1,+q.diamondCount||1)*max(1,+d.repeatCount||1))}
