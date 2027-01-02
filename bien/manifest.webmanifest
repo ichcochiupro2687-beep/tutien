@@ -1,1 +1,35 @@
-{"name":"Toàn Dân Xuyên Không","short_name":"Xuyên Không","lang":"vi","start_url":"./","scope":"./","id":"./","display":"fullscreen","display_override":["fullscreen","standalone"],"orientation":"portrait","background_color":"#0b3f59","theme_color":"#0b3f59","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+{
+ "name": "Toàn Dân Xuyên Không",
+ "short_name": "Toàn Dân Xuyên Không",
+ "lang": "vi",
+ "start_url": "./",
+ "scope": "./",
+ "id": "/tutien/bien/",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "portrait",
+ "background_color": "#0b3f59",
+ "theme_color": "#0b3f59",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "description": "Sinh tồn trên biển, bình luận để vớt đồ và chiến đấu trong buổi live"
+}
